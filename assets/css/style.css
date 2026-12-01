@@ -104,8 +104,11 @@ h3 { font-size: 1.05rem; margin: 0 0 10px; }
 .daftar-cek { margin: 0; padding: 0; list-style: none; }
 .daftar-cek li { position: relative; padding-left: 30px; margin-bottom: 10px; }
 .daftar-cek li::before {
-  content: "✓"; position: absolute; left: 0; top: 1px; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--aksen-muda); color: var(--aksen); font-size: .75rem; font-weight: 800; display: grid; place-items: center;
+  content: ""; position: absolute; left: 0; top: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--aksen-muda);
+}
+.daftar-cek li::after {
+  content: ""; position: absolute; left: 7px; top: 6px; width: 5px; height: 9px;
+  border: solid var(--aksen); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
 }
 
 /* ---------- Input ---------- */
