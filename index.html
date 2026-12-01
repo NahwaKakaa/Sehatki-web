@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Sehatki' — Cek kebiasaanta, lihat masa depanta</title>
+  <meta name="description" content="Simulasi dampak kebiasaan hidup terhadap risiko diabetes, penyakit jantung, hipertensi, dan obesitas 10–20 tahun ke depan.">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <main id="app" class="app">
+
+    <!-- ========== BERANDA ========== -->
+    <section class="layar aktif" data-layar="beranda">
+      <div class="hero">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="30" fill="#ccfbf1"/><path d="M14 36h9l4-10 6 18 5-12 3 4h9" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h1 class="judul-app">Sehatki'</h1>
+        <p class="tagline">Cek kebiasaanta, lihat masa depanta</p>
+        <p class="lead">Jawab beberapa pertanyaan tentang kebiasaan sehari-hari, lalu lihat gambaran risiko kesehatanmu 10 dan 20 tahun lagi. Bandingkan kalau kebiasaan tetap dengan kalau kebiasaan diperbaiki.</p>
+      </div>
+
+      <div class="kartu">
+        <p class="label-kecil">Siapa yang mengisi?</p>
+        <div class="pilihan" data-nama="mode">
+          <button type="button" data-nilai="sendiri">Saya sendiri</button>
+          <button type="button" data-nilai="petugas">Didampingi petugas</button>
+        </div>
+      </div>
+
+      <button type="button" class="tombol utama besar" id="btn-mulai" disabled>Mulai</button>
+      <p class="catatan">Sekitar 3–5 menit. Hasil ini estimasi edukatif, bukan diagnosis dokter.</p>
+    </section>
+
+    <!-- ========== PERSETUJUAN ========== -->
+    <section class="layar" data-layar="persetujuan">
+      <header class="kepala">
+        <button type="button" class="kembali" data-ke="beranda" aria-label="Kembali">←</button>
+        <div class="progres"><span style="width:10%"></span></div>
+      </header>
+      <h2>Sebelum mulai</h2>
+      <div class="kartu teks">
+        <ul class="daftar-cek">
+          <li>Kegiatan ini bagian dari tugas mahasiswa kesehatan masyarakat untuk edukasi kesehatan.</li>
+          <li>Jawabanmu disimpan <strong>tanpa nama dan tanpa nomor HP</strong>, hanya untuk dirangkum.</li>
+          <li>Boleh berhenti kapan saja.</li>
+          <li>Hasilnya <strong>perkiraan</strong>, bukan diagnosis. Untuk kepastian, periksa ke puskesmas atau Posbindu.</li>
+        </ul>
+      </div>
+      <div class="kartu" id="blok-lokasi">
+        <label class="label" for="lokasi">Lokasi/kelompok kegiatan <span class="opsional">(diisi petugas)</span></label>
+        <input id="lokasi" type="text" maxlength="60" placeholder="mis. RW 03, Posbindu Melati">
+      </div>
+      <label class="setuju">
+        <input type="checkbox" id="cek-setuju">
+        <span>Saya sudah paham dan bersedia ikut.</span>
+      </label>
+      <button type="button" class="tombol utama" id="btn-setuju" disabled>Lanjut</button>
+    </section>
+
+    <!-- ========== PROFIL ========== -->
+    <section class="layar" data-layar="profil">
+      <header class="kepala">
+        <button type="button" class="kembali" data-ke="persetujuan" aria-label="Kembali">←</button>
+        <div class="progres"><span style="width:30%"></span></div>
+      </header>
+      <p class="langkah">Langkah 1 dari 3</p>
+      <h2>Tentang kamu</h2>
+
+      <div class="kartu">
+        <label class="label" for="usia">Usia</label>
+        <div class="input-satuan"><input id="usia" type="number" inputmode="numeric" min="18" max="69" placeholder="mis. 25"><span>tahun</span></div>
+        <p class="galat" data-galat="usia">Usia 18–69 tahun.</p>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Jenis kelamin</p>
+        <div class="pilihan" data-nama="jk">
+          <button type="button" data-nilai="L">Laki-laki</button>
+          <button type="button" data-nilai="P">Perempuan</button>
+        </div>
+      </div>
+
+      <div class="kartu dua-kolom">
+        <div>
+          <label class="label" for="bb">Berat badan</label>
+          <div class="input-satuan"><input id="bb" type="number" inputmode="decimal" min="30" max="200" placeholder="mis. 60"><span>kg</span></div>
+        </div>
+        <div>
+          <label class="label" for="tb">Tinggi badan</label>
+          <div class="input-satuan"><input id="tb" type="number" inputmode="decimal" min="120" max="210" placeholder="mis. 160"><span>cm</span></div>
+        </div>
+        <p class="galat penuh" data-galat="bbtb">Berat 30–200 kg dan tinggi 120–210 cm.</p>
+        <p class="bantu penuh">Perkiraan juga boleh.</p>
+      </div>
+
+      <div class="kartu">
+        <label class="label" for="lp">Lingkar pinggang <span class="opsional">(boleh dilewati)</span></label>
+        <div class="input-satuan"><input id="lp" type="number" inputmode="decimal" min="50" max="160" placeholder="mis. 80"><span>cm</span></div>
+        <label class="centang"><input type="checkbox" id="lp-tidak-tahu"> Tidak tahu</label>
+      </div>
+
+      <button type="button" class="tombol utama" data-lanjut="profil">Lanjut</button>
+    </section>
+
+    <!-- ========== RIWAYAT ========== -->
+    <section class="layar" data-layar="riwayat">
+      <header class="kepala">
+        <button type="button" class="kembali" data-ke="profil" aria-label="Kembali">←</button>
+        <div class="progres"><span style="width:55%"></span></div>
+      </header>
+      <p class="langkah">Langkah 2 dari 3</p>
+      <h2>Riwayat kesehatan</h2>
+
+      <div class="kartu">
+        <p class="label">Pernah dibilang <strong>darah tinggi</strong> oleh dokter, perawat, atau bidan?</p>
+        <div class="pilihan" data-nama="c1">
+          <button type="button" data-nilai="ya">Ya</button>
+          <button type="button" data-nilai="tidak">Tidak</button>
+          <button type="button" data-nilai="belum">Belum pernah periksa</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Pernah atau sedang minum <strong>obat darah tinggi</strong>?</p>
+        <div class="pilihan" data-nama="c2">
+          <button type="button" data-nilai="ya">Ya</button>
+          <button type="button" data-nilai="tidak">Tidak</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Pernah dibilang <strong>gula darah tinggi</strong>? <span class="opsional">(termasuk saat hamil)</span></p>
+        <div class="pilihan" data-nama="c3">
+          <button type="button" data-nilai="ya">Ya</button>
+          <button type="button" data-nilai="tidak">Tidak</button>
+          <button type="button" data-nilai="belum">Belum pernah periksa</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Ada keluarga yang kena <strong>diabetes</strong>?</p>
+        <div class="pilihan tegak" data-nama="c4">
+          <button type="button" data-nilai="tidak">Tidak ada / tidak tahu</button>
+          <button type="button" data-nilai="jauh">Kakek-nenek, om-tante, atau sepupu</button>
+          <button type="button" data-nilai="dekat">Orang tua, saudara kandung, atau anak</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Ada orang tua atau saudara kandung yang <strong>darah tinggi</strong>?</p>
+        <div class="pilihan" data-nama="c5">
+          <button type="button" data-nilai="ya">Ya</button>
+          <button type="button" data-nilai="tidak">Tidak</button>
+          <button type="button" data-nilai="tidaktahu">Tidak tahu</button>
+        </div>
+      </div>
+
+      <button type="button" class="tombol utama" data-lanjut="riwayat">Lanjut</button>
+    </section>
+
+    <!-- ========== KEBIASAAN ========== -->
+    <section class="layar" data-layar="kebiasaan">
+      <header class="kepala">
+        <button type="button" class="kembali" data-ke="riwayat" aria-label="Kembali">←</button>
+        <div class="progres"><span style="width:80%"></span></div>
+      </header>
+      <p class="langkah">Langkah 3 dari 3</p>
+      <h2>Kebiasaan sehari-hari</h2>
+
+      <div class="kartu">
+        <p class="label">Merokok? <span class="opsional">(termasuk vape)</span></p>
+        <div class="pilihan" data-nama="d1">
+          <button type="button" data-nilai="tidak">Tidak pernah</button>
+          <button type="button" data-nilai="berhenti">Sudah berhenti</button>
+          <button type="button" data-nilai="ya">Ya</button>
+        </div>
+        <div class="slider-blok" id="blok-d2" hidden>
+          <label class="label" for="d2">Berapa batang per hari? <output id="out-d2">10</output></label>
+          <input type="range" id="d2" min="1" max="40" value="10">
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Rata-rata tidur per malam</p>
+        <div class="pilihan" data-nama="d3">
+          <button type="button" data-nilai="<5">&lt; 5 jam</button>
+          <button type="button" data-nilai="5-6">5–6 jam</button>
+          <button type="button" data-nilai="7-8">7–8 jam</button>
+          <button type="button" data-nilai=">8">&gt; 8 jam</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <label class="label" for="d4">Total olahraga/aktivitas fisik <strong>per minggu</strong></label>
+        <p class="bantu">Jalan cepat, bersepeda, kerja fisik, main bola, dll.</p>
+        <div class="slider-nilai"><output id="out-d4">60 menit</output><span id="ket-d4" class="ket"></span></div>
+        <input type="range" id="d4" min="0" max="600" step="15" value="60">
+        <div class="skala"><span>0</span><span>150</span><span>300</span><span>600 menit</span></div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Setiap hari aktif bergerak minimal <strong>30 menit</strong>?</p>
+        <div class="pilihan" data-nama="d5">
+          <button type="button" data-nilai="ya">Ya</button>
+          <button type="button" data-nilai="tidak">Tidak</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Makan sayur atau buah <strong>setiap hari</strong>?</p>
+        <div class="pilihan" data-nama="d6">
+          <button type="button" data-nilai="ya">Ya</button>
+          <button type="button" data-nilai="tidak">Tidak</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label">Biasanya berapa <strong>porsi sayur + buah</strong> sehari?</p>
+        <p class="bantu">1 porsi ≈ 1 mangkuk kecil sayur atau 1 buah ukuran sedang.</p>
+        <div class="pilihan" data-nama="d7">
+          <button type="button" data-nilai="0">0</button>
+          <button type="button" data-nilai="1-2">1–2</button>
+          <button type="button" data-nilai="3-4">3–4</button>
+          <button type="button" data-nilai="5+">5+</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label"><strong>Minuman manis</strong> per hari</p>
+        <p class="bantu">Teh manis, kopi sachet, boba, soda, minuman kemasan.</p>
+        <div class="pilihan" data-nama="d8">
+          <button type="button" data-nilai="0">0</button>
+          <button type="button" data-nilai="1">1 gelas</button>
+          <button type="button" data-nilai="2">2 gelas</button>
+          <button type="button" data-nilai="3">3+ gelas</button>
+        </div>
+      </div>
+
+      <div class="kartu">
+        <p class="label"><strong>Makanan asin/instan</strong> per minggu</p>
+        <p class="bantu">Mi instan, ikan asin, gorengan, makanan kemasan.</p>
+        <div class="pilihan" data-nama="d9">
+          <button type="button" data-nilai="0-1">0–1 kali</button>
+          <button type="button" data-nilai="2-4">2–4 kali</button>
+          <button type="button" data-nilai="5+">5+ kali</button>
+        </div>
+      </div>
+
+      <button type="button" class="tombol utama" data-lanjut="kebiasaan">Lihat hasil</button>
+    </section>
+
+    <!-- ========== HASIL ========== -->
+    <section class="layar" data-layar="hasil">
+      <header class="kepala">
+        <button type="button" class="kembali" data-ke="kebiasaan" aria-label="Ubah jawaban">←</button>
+        <span class="judul-kecil">Hasil Sehatki'</span>
+      </header>
+
+      <div class="kartu ringkas" id="ringkas"></div>
+
+      <div class="legenda">
+        <span><i class="garis tetap"></i>Kalau kebiasaan tetap</span>
+        <span><i class="garis baik"></i>Kalau kebiasaan diperbaiki</span>
+      </div>
+
+      <div class="kartu" id="blok-target">
+        <p class="label">Perbaikan yang dihitung</p>
+        <p class="bantu">Matikan yang terasa belum sanggup. Grafik langsung berubah.</p>
+        <div class="chip-daftar" id="chip-target"></div>
+      </div>
+
+      <div id="grafik-daftar"></div>
+
+      <div class="kartu" id="blok-dampak">
+        <h3>3 perubahan paling berdampak untukmu</h3>
+        <ol id="dampak" class="dampak"></ol>
+      </div>
+
+      <div class="kartu saran" id="saran"></div>
+
+      <div class="aksi">
+        <button type="button" class="tombol wa" id="btn-wa">Kirim ke WhatsApp</button>
+        <button type="button" class="tombol sekunder" id="btn-unduh">Unduh gambar hasil</button>
+        <button type="button" class="tombol utama" id="btn-baru">Responden berikutnya</button>
+      </div>
+      <p class="catatan">Hasil ini perkiraan berdasarkan FINDRISC (diabetes), Framingham non-lab (jantung), dan skor edukatif (hipertensi, berat badan). Bukan diagnosis. Kode responden: <span id="kode"></span></p>
+    </section>
+
+  </main>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/js/skor.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
