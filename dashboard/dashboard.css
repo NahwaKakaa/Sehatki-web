@@ -1,15 +1,17 @@
-:root { --utama: #0f766e; --teks: #1c2321; --teks-2: #55605c; --garis: #e1e5e1; --latar: #f6f7f4; }
+:root { --utama: #2563eb; --aksen: #7c3aed; --teks: #0f172a; --teks-2: #475569; --garis: #e2e8f5; --latar: #f5f7ff; --gradasi: linear-gradient(135deg, #2563eb, #7c3aed); }
 * { box-sizing: border-box; }
-body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--latar); color: var(--teks); font-size: 15px; }
+body { margin: 0; font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--latar); color: var(--teks); font-size: 15px; }
 a { color: var(--utama); }
 
-.atas { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: var(--utama); color: #fff; }
+.atas { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: var(--gradasi); color: #fff; }
+.atas .merek { display: flex; align-items: center; gap: 10px; }
+.atas .merek img { width: 38px; height: 38px; border-radius: 50%; background: #fff; }
 .atas strong { font-size: 1.3rem; margin-right: 6px; }
 .atas span { opacity: .85; }
 .atas nav a { color: #fff; margin-left: 16px; font-weight: 600; }
 
 .isi { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
-.kartu { background: #fff; border: 1px solid var(--garis); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.kartu { background: #fff; border: 1px solid var(--garis); border-radius: 16px; box-shadow: 0 6px 20px rgba(37,99,235,.06); padding: 18px; margin-bottom: 16px; }
 .kartu.kosong { text-align: center; color: var(--teks-2); padding: 40px; }
 h2 { font-size: 1.1rem; margin: 0 0 4px; }
 .ket { color: var(--teks-2); margin: 0 0 14px; font-size: .9rem; }
@@ -21,7 +23,7 @@ h2 { font-size: 1.1rem; margin: 0 0 4px; }
 .filter button, .tombol-utama, .tombol-sek { font: inherit; font-weight: 600; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--utama); cursor: pointer; text-decoration: none; }
 .filter button { background: #fff; color: var(--utama); }
 .tombol-sek { background: transparent; color: var(--teks-2); border-color: var(--garis); }
-.tombol-utama { background: var(--utama); color: #fff; margin-left: auto; }
+.tombol-utama { background: var(--gradasi); border-color: transparent !important; color: #fff; margin-left: auto; }
 
 .angka-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 4px; }
 .angka-ringkas span { display: block; color: var(--teks-2); font-size: .85rem; }
@@ -31,15 +33,18 @@ h2 { font-size: 1.1rem; margin: 0 0 4px; }
 .tabel th, .tabel td { padding: 8px 10px; border-bottom: 1px solid var(--garis); text-align: left; white-space: nowrap; }
 .tabel th { color: var(--teks-2); font-weight: 600; font-size: .82rem; }
 .kanan { text-align: right !important; font-variant-numeric: tabular-nums; }
-.turun { color: #15803d; font-weight: 700; }
+.turun { color: var(--utama); font-weight: 700; }
 .gulir { overflow-x: auto; }
 
 /* Login */
 body.login { display: grid; place-items: center; min-height: 100vh; }
 .kotak-login { background: #fff; border: 1px solid var(--garis); border-radius: 14px; padding: 28px; width: min(360px, 92vw); }
-.kotak-login h1 { color: var(--utama); margin: 0; }
+.kotak-login h1 { margin: 0; background: var(--gradasi); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.kotak-login .logo-ki { display: block; width: 96px; height: 96px; margin: 0 auto 8px; }
+.kotak-login { text-align: center; }
+.kotak-login label { text-align: left; }
 .kotak-login p { color: var(--teks-2); margin: 2px 0 18px; }
 .kotak-login label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; margin-bottom: 14px; }
 .kotak-login input { font: inherit; padding: 11px 12px; border: 1px solid var(--garis); border-radius: 8px; }
-.kotak-login button { width: 100%; font: inherit; font-weight: 700; padding: 12px; border: none; border-radius: 8px; background: var(--utama); color: #fff; cursor: pointer; }
+.kotak-login button { width: 100%; font: inherit; font-weight: 700; padding: 12px; border: none; border-radius: 10px; background: var(--gradasi); color: #fff; cursor: pointer; }
 .kotak-login .galat { color: #b91c1c; background: #fee2e2; padding: 8px 10px; border-radius: 8px; }

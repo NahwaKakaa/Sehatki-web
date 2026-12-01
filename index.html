@@ -6,6 +6,12 @@
   <meta name="theme-color" content="#0f766e">
   <title>Sehatki' — Cek kebiasaanta, lihat masa depanta</title>
   <meta name="description" content="Simulasi dampak kebiasaan hidup terhadap risiko diabetes, penyakit jantung, hipertensi, dan obesitas 10–20 tahun ke depan.">
+  <link rel="icon" type="image/png" href="assets/img/ki-ikon.png">
+  <link rel="apple-touch-icon" href="assets/img/ki-ikon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
+  <link rel="preload" as="image" href="assets/img/ki-menyapa.webp">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
@@ -14,9 +20,8 @@
     <!-- ========== BERANDA ========== -->
     <section class="layar aktif" data-layar="beranda">
       <div class="hero">
-        <div class="logo" aria-hidden="true">
-          <svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="30" fill="#ccfbf1"/><path d="M14 36h9l4-10 6 18 5-12 3 4h9" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
+        <div class="balon">Halo! Saya Ki', teman sehatmu 👋</div>
+        <div class="hero-ki"><img src="assets/img/ki-menyapa.webp" alt="Ki', maskot Sehatki', melambaikan tangan" width="230" height="230"></div>
         <h1 class="judul-app">Sehatki'</h1>
         <p class="tagline">Cek kebiasaanta, lihat masa depanta</p>
         <p class="lead">Jawab beberapa pertanyaan tentang kebiasaan sehari-hari, lalu lihat gambaran risiko kesehatanmu 10 dan 20 tahun lagi. Bandingkan kalau kebiasaan tetap dengan kalau kebiasaan diperbaiki.</p>
@@ -67,8 +72,11 @@
         <button type="button" class="kembali" data-ke="persetujuan" aria-label="Kembali">←</button>
         <div class="progres"><span style="width:30%"></span></div>
       </header>
-      <p class="langkah">Langkah 1 dari 3</p>
-      <h2>Tentang kamu</h2>
+      <div class="judul-langkah">
+        <div><p class="langkah">Langkah 1 dari 3</p><h2>Tentang kamu</h2></div>
+        <img src="assets/img/ki-jempol.webp" alt="" width="84" height="84">
+      </div>
+      <p class="sapa">Kenalan dulu, ya. Perkiraan saja juga boleh.</p>
 
       <div class="kartu">
         <label class="label" for="usia">Usia</label>
@@ -112,8 +120,11 @@
         <button type="button" class="kembali" data-ke="profil" aria-label="Kembali">←</button>
         <div class="progres"><span style="width:55%"></span></div>
       </header>
-      <p class="langkah">Langkah 2 dari 3</p>
-      <h2>Riwayat kesehatan</h2>
+      <div class="judul-langkah">
+        <div><p class="langkah">Langkah 2 dari 3</p><h2>Riwayat kesehatan</h2></div>
+        <img src="assets/img/ki-menyapa.webp" alt="" width="84" height="84">
+      </div>
+      <p class="sapa">Jawabanmu tidak disimpan dengan nama, jadi santai saja.</p>
 
       <div class="kartu">
         <p class="label">Pernah dibilang <strong>darah tinggi</strong> oleh dokter, perawat, atau bidan?</p>
@@ -168,8 +179,11 @@
         <button type="button" class="kembali" data-ke="riwayat" aria-label="Kembali">←</button>
         <div class="progres"><span style="width:80%"></span></div>
       </header>
-      <p class="langkah">Langkah 3 dari 3</p>
-      <h2>Kebiasaan sehari-hari</h2>
+      <div class="judul-langkah">
+        <div><p class="langkah">Langkah 3 dari 3</p><h2>Kebiasaan sehari-hari</h2></div>
+        <img src="assets/img/ki-jempol.webp" alt="" width="84" height="84">
+      </div>
+      <p class="sapa">Sedikit lagi! Jawab sesuai kebiasaanmu yang biasanya.</p>
 
       <div class="kartu">
         <p class="label">Merokok? <span class="opsional">(termasuk vape)</span></p>
@@ -260,6 +274,7 @@
         <span class="judul-kecil">Hasil Sehatki'</span>
       </header>
 
+      <div class="kartu ki-hasil" id="ki-hasil"></div>
       <div class="kartu ringkas" id="ringkas"></div>
 
       <div class="legenda">

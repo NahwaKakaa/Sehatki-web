@@ -50,7 +50,7 @@
   // Kebiasaan berisiko: batang horizontal, dua kelompok usia
   var cK = document.getElementById('g-kebiasaan');
   if (cK) {
-    var warnaKel = ['#0f766e', '#c2410c'];
+    var warnaKel = ['#2563eb', '#7c3aed'];
     new Chart(cK, {
       type: 'bar',
       data: {

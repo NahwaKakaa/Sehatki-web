@@ -11,9 +11,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (!sudah_masuk()) { ?>
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><title>Masuk — Dashboard Sehatki'</title><link rel="stylesheet" href="dashboard.css"></head>
+<meta name="robots" content="noindex"><link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"><title>Masuk — Dashboard Sehatki'</title><link rel="stylesheet" href="dashboard.css"></head>
 <body class="login"><form method="post" class="kotak-login">
-  <h1>Sehatki'</h1><p>Dashboard mahasiswa</p>
+  <img class="logo-ki" src="../assets/img/ki-menyapa.webp" alt="Ki', maskot Sehatki'"><h1>Sehatki'</h1><p>Dashboard mahasiswa</p>
   <?php if ($galat): ?><p class="galat"><?= e($galat) ?></p><?php endif; ?>
   <label>Nama pengguna<input name="user" autocomplete="username" required></label>
   <label>Password<input name="pass" type="password" autocomplete="current-password" required></label>
@@ -89,12 +89,13 @@ $qs = http_build_query(array_filter($f));
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
   <title>Dashboard Sehatki'</title>
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
 <header class="atas">
-  <div><strong>Sehatki'</strong> <span>Dashboard mahasiswa</span></div>
+  <div class="merek"><img src="../assets/img/ki-ikon.png" alt=""><div><strong>Sehatki'</strong> <span>Dashboard mahasiswa</span></div></div>
   <nav><a href="../" target="_blank" rel="noopener">Buka web warga</a> <a href="keluar.php">Keluar</a></nav>
 </header>
 <main class="isi">

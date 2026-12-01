@@ -7,7 +7,7 @@
     apiUrl: /^https?:$/.test(location.protocol) ? 'api/simpan.php' : null,
     kunciAntrean: 'sehatki_antrean',
     warnaTetap: '#c2410c',
-    warnaBaik: '#0f766e'
+    warnaBaik: '#2563eb'
   };
 
   var S = window.SkorSehatki;
@@ -148,12 +148,35 @@
       '<span class="lencana w-' + awal.warnaImt + '">' + awal.kategoriImt + '</span>' +
       '<div style="text-align:right"><div class="sub">Proyeksi</div><strong>Usia ' + awal.usia + ' → ' + akhir.usia + '</strong></div>';
 
+    renderKi(h);
     renderChip(h);
     renderGrafik(h);
     renderDampak(h);
     renderSaran(h);
     $('#btn-baru').textContent = state.mode === 'petugas' ? 'Responden berikutnya' : 'Ulangi dari awal';
     simpanRekaman(simpanBaru);
+  }
+
+  /* Ki' menyesuaikan ekspresi dengan tingkat risiko di akhir proyeksi (kebiasaan tetap) */
+  function tingkatKi(h) {
+    var a = h.tetap[h.tetap.length - 1];
+    var w = [a.diabetes.warna, a.warnaImt];
+    var ij = idxJantung(h.tetap);
+    if (ij !== -1) w.push(h.tetap[ij].jantung.warna);
+    if (!a.hipertensi.terdiagnosis) w.push(a.hipertensi.warna);
+    if (w.indexOf('merah') !== -1 || w.indexOf('oranye') !== -1) return 'tinggi';
+    if (w.indexOf('kuning') !== -1) return 'sedang';
+    return 'rendah';
+  }
+  var KI = {
+    tinggi: { img: 'ki-cemas', pesan: 'Wah, risikomu cukup tinggi kalau kebiasaan tetap.', sub: 'Tapi tenang, masih bisa diperbaiki. Ayo mi, mulai dari satu kebiasaan dulu!' },
+    sedang: { img: 'ki-jempol', pesan: 'Sudah lumayan, tinggal sedikit lagi!', sub: 'Lihat perubahan kecil yang paling berdampak di bawah.' },
+    rendah: { img: 'ki-rayakan', pesan: 'Mantap! Kebiasaanta sudah bagus.', sub: 'Pertahankan, dan tetap cek kesehatan rutin, nah.' }
+  };
+  function renderKi(h) {
+    var k = KI[tingkatKi(h)];
+    $('#ki-hasil').innerHTML = '<img src="assets/img/' + k.img + '.webp" alt="Ki\', maskot Sehatki\'" width="112" height="112">' +
+      '<div><div class="pesan-ki">' + k.pesan + '</div><div class="sub-ki">' + k.sub + '</div></div>';
   }
 
   function renderChip(h) {
@@ -429,48 +452,62 @@
   });
 
   $('#btn-unduh').addEventListener('click', function () {
+    var h = state.hasil, k = KI[tingkatKi(h)];
+    var gbr = new Image();
+    gbr.onload = function () { gambarHasil(h, gbr); };
+    gbr.onerror = function () { gambarHasil(h, null); };
+    gbr.src = 'assets/img/' + k.img + '.webp';
+  });
+
+  function gambarHasil(h, ki) {
     var c = document.createElement('canvas'), W = 1080, H = 1350;
     c.width = W; c.height = H;
-    var x = c.getContext('2d'), h = state.hasil, a = h.tetap[h.tetap.length - 1], b = h.diperbaiki[h.diperbaiki.length - 1];
-    x.fillStyle = '#f6f7f4'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#0f766e'; x.fillRect(0, 0, W, 230);
-    x.fillStyle = '#fff'; x.font = '800 76px system-ui, sans-serif'; x.fillText("Sehatki'", 70, 120);
-    x.font = '600 34px system-ui, sans-serif'; x.fillText('Cek kebiasaanta, lihat masa depanta', 70, 180);
+    var x = c.getContext('2d'), a = h.tetap[h.tetap.length - 1], b = h.diperbaiki[h.diperbaiki.length - 1];
+    var f = '"Plus Jakarta Sans", system-ui, sans-serif';
+    x.fillStyle = '#f5f7ff'; x.fillRect(0, 0, W, H);
+    var g = x.createLinearGradient(0, 0, W, 300); g.addColorStop(0, '#2563eb'); g.addColorStop(1, '#7c3aed');
+    x.fillStyle = g; x.fillRect(0, 0, W, 300);
+    if (ki) x.drawImage(ki, W - 330, 20, 290, 290 * ki.height / ki.width);
+    x.fillStyle = '#fff'; x.font = '800 84px ' + f; x.fillText("Sehatki'", 70, 140);
+    x.font = '700 34px ' + f; x.fillText('Cek kebiasaanta, lihat masa depanta', 70, 200);
 
-    x.fillStyle = '#1c2321'; x.font = '700 40px system-ui, sans-serif';
-    x.fillText('Perkiraan di usia ' + a.usia + ' tahun', 70, 310);
-    x.font = '600 28px system-ui, sans-serif';
-    x.fillStyle = APP.warnaTetap; x.fillText('Kebiasaan tetap', 560, 380);
-    x.fillStyle = APP.warnaBaik; x.fillText('Diperbaiki', 840, 380);
+    x.fillStyle = '#0f172a'; x.font = '800 42px ' + f;
+    x.fillText('Perkiraan di usia ' + a.usia + ' tahun', 70, 390);
+    x.font = '700 28px ' + f;
+    x.fillStyle = APP.warnaTetap; x.fillText('Kebiasaan tetap', 560, 455);
+    x.fillStyle = APP.warnaBaik; x.fillText('Diperbaiki', 840, 455);
 
+    var ij = idxJantung(h.tetap);
     var baris = [
       ['Diabetes', a.diabetes.persen + '%', b.diabetes.persen + '%'],
-      (function () { var k = idxJantung(h.tetap); return k === -1 ? ['Penyakit jantung', '–', '–'] : ['Penyakit jantung', angka(h.tetap[k].jantung.persen) + '%', angka(h.diperbaiki[k].jantung.persen) + '%']; })(),
+      ij === -1 ? ['Penyakit jantung', '–', '–'] : ['Penyakit jantung', angka(h.tetap[ij].jantung.persen) + '%', angka(h.diperbaiki[ij].jantung.persen) + '%'],
       ['Darah tinggi', a.hipertensi.terdiagnosis ? 'Terdiagnosis' : a.hipertensi.skor + '/15', b.hipertensi.terdiagnosis ? 'Kontrol rutin' : b.hipertensi.skor + '/15'],
       ['Berat badan', angka(a.bb) + ' kg', angka(b.bb) + ' kg']
     ];
     baris.forEach(function (r, i) {
-      var y = 420 + i * 120;
-      x.fillStyle = '#fff'; x.fillRect(60, y, W - 120, 100);
-      x.fillStyle = '#1c2321'; x.font = '700 36px system-ui, sans-serif'; x.fillText(r[0], 90, y + 63);
-      x.fillStyle = APP.warnaTetap; x.font = '800 40px system-ui, sans-serif'; x.fillText(r[1], 560, y + 65);
-      x.fillStyle = APP.warnaBaik; x.fillText(r[2], 840, y + 65);
+      var y = 490 + i * 116;
+      x.fillStyle = '#fff'; x.beginPath();
+      if (x.roundRect) x.roundRect(60, y, W - 120, 98, 22); else x.rect(60, y, W - 120, 98);
+      x.fill();
+      x.fillStyle = '#0f172a'; x.font = '700 36px ' + f; x.fillText(r[0], 96, y + 62);
+      x.fillStyle = APP.warnaTetap; x.font = '800 40px ' + f; x.fillText(r[1], 560, y + 64);
+      x.fillStyle = APP.warnaBaik; x.fillText(r[2], 840, y + 64);
     });
 
-    var y0 = 950;
+    var y0 = 1000;
     if (h.dampakTeratas.length) {
-      x.fillStyle = '#1c2321'; x.font = '700 34px system-ui, sans-serif'; x.fillText('Perubahan paling berdampak:', 70, y0);
-      x.font = '500 32px system-ui, sans-serif';
-      h.dampakTeratas.forEach(function (d, i) { x.fillText((i + 1) + '. ' + d.label, 90, y0 + 60 + i * 52); });
+      x.fillStyle = '#6d28d9'; x.font = '800 34px ' + f; x.fillText('Perubahan paling berdampak:', 70, y0);
+      x.fillStyle = '#0f172a'; x.font = '600 32px ' + f;
+      h.dampakTeratas.forEach(function (d, i) { x.fillText((i + 1) + '. ' + d.label, 90, y0 + 58 + i * 50); });
     }
-    x.fillStyle = '#55605c'; x.font = '500 26px system-ui, sans-serif';
-    x.fillText('Perkiraan edukatif, bukan diagnosis. Periksa rutin ke puskesmas/Posbindu.', 70, H - 70);
+    x.fillStyle = '#475569'; x.font = '500 26px ' + f;
+    x.fillText('Perkiraan edukatif, bukan diagnosis. Periksa rutin ke puskesmas/Posbindu.', 70, H - 60);
 
     var link = document.createElement('a');
     link.download = 'hasil-sehatki-' + state.kode + '.png';
     link.href = c.toDataURL('image/png');
     link.click();
-  });
+  }
 
   /* ---------- Responden berikutnya ---------- */
   $('#btn-baru').addEventListener('click', function () {
