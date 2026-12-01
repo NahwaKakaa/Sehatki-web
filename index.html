@@ -20,12 +20,17 @@
     <!-- ========== BERANDA ========== -->
     <section class="layar aktif" data-layar="beranda">
       <div class="hero">
-        <div class="balon">Halo! Saya Ki', teman sehatmu</div>
-        <div class="hero-ki"><img src="assets/img/ki-menyapa.webp" alt="Ki', maskot Sehatki', melambaikan tangan" width="230" height="230"></div>
+        <div class="balon" id="balon-beranda" aria-live="polite">Halo! Saya Ki', teman sehatmu. Sentuh saya!</div>
+        <button type="button" class="hero-ki" id="hero-ki" aria-label="Sentuh Ki' untuk tips sehat"><img src="assets/img/ki-menyapa.webp" alt="Ki', maskot Sehatki', melambaikan tangan" width="230" height="230"></button>
         <h1 class="judul-app">Sehatki'</h1>
         <p class="tagline">Cek kebiasaanta, lihat masa depanta</p>
         <p class="lead">Jawab beberapa pertanyaan tentang kebiasaan sehari-hari, lalu lihat gambaran risiko kesehatanmu 10 dan 20 tahun lagi. Bandingkan kalau kebiasaan tetap dengan kalau kebiasaan diperbaiki.</p>
       </div>
+
+      <button type="button" class="kartu tg-lanjut" id="btn-tg-lanjut" hidden>
+        <img src="assets/img/ki-jempol.webp" alt="" width="64" height="64">
+        <span><strong>Lanjutkan tantangan 7 hari</strong><span id="tg-lanjut-ket"></span></span>
+      </button>
 
       <div class="kartu">
         <p class="label-kecil">Siapa yang mengisi?</p>
@@ -74,7 +79,6 @@
       </header>
       <div class="judul-langkah">
         <div><p class="langkah">Langkah 1 dari 3</p><h2>Tentang kamu</h2></div>
-        <img src="assets/img/ki-jempol.webp" alt="" width="84" height="84">
       </div>
       <p class="sapa">Kenalan dulu, ya. Perkiraan saja juga boleh.</p>
 
@@ -122,7 +126,6 @@
       </header>
       <div class="judul-langkah">
         <div><p class="langkah">Langkah 2 dari 3</p><h2>Riwayat kesehatan</h2></div>
-        <img src="assets/img/ki-menyapa.webp" alt="" width="84" height="84">
       </div>
       <p class="sapa">Jawabanmu tidak disimpan dengan nama, jadi santai saja.</p>
 
@@ -181,7 +184,6 @@
       </header>
       <div class="judul-langkah">
         <div><p class="langkah">Langkah 3 dari 3</p><h2>Kebiasaan sehari-hari</h2></div>
-        <img src="assets/img/ki-jempol.webp" alt="" width="84" height="84">
       </div>
       <p class="sapa">Sedikit lagi! Jawab sesuai kebiasaanmu yang biasanya.</p>
 
@@ -270,40 +272,83 @@
     <!-- ========== HASIL ========== -->
     <section class="layar" data-layar="hasil">
       <header class="kepala">
-        <button type="button" class="kembali" data-ke="kebiasaan" aria-label="Ubah jawaban">←</button>
+        <button type="button" class="kembali" data-ke="kebiasaan" aria-label="Ubah jawaban">&larr;</button>
         <span class="judul-kecil">Hasil Sehatki'</span>
       </header>
 
-      <div class="kartu ki-hasil" id="ki-hasil"></div>
-      <div class="kartu ringkas" id="ringkas"></div>
+      <div class="kartu ki-hasil bertahap" id="ki-hasil"></div>
+      <div class="kartu ringkas bertahap" id="ringkas"></div>
 
-      <div class="legenda">
-        <span><i class="garis tetap"></i>Kalau kebiasaan tetap</span>
-        <span><i class="garis baik"></i>Kalau kebiasaan diperbaiki</span>
+      <div class="kartu coba bertahap" id="coba">
+        <h3>Coba-coba: atur kebiasaanmu</h3>
+        <p class="bantu">Geser dan lihat garis biru langsung berubah. Garis oranye tetap kebiasaanmu sekarang.</p>
+        <div id="coba-isi"></div>
+        <div class="coba-tombol">
+          <button type="button" class="tombol-kecil" id="btn-target">Pakai target sehat</button>
+          <button type="button" class="tombol-kecil garis-tepi" id="btn-sekarang">Kembali ke kebiasaan sekarang</button>
+        </div>
       </div>
 
-      <div class="kartu" id="blok-target">
-        <p class="label">Perbaikan yang dihitung</p>
-        <p class="bantu">Matikan yang terasa belum sanggup. Grafik langsung berubah.</p>
-        <div class="chip-daftar" id="chip-target"></div>
+      <div class="legenda bertahap">
+        <span><i class="garis tetap"></i>Kalau kebiasaan tetap</span>
+        <span><i class="garis baik"></i>Kalau seperti pengaturan coba-coba</span>
       </div>
 
       <div id="grafik-daftar"></div>
 
-      <div class="kartu" id="blok-dampak">
+      <div class="kartu bertahap" id="blok-dampak">
         <h3>3 perubahan paling berdampak untukmu</h3>
         <ol id="dampak" class="dampak"></ol>
       </div>
 
-      <div class="kartu saran" id="saran"></div>
+      <div class="kartu bertahap" id="blok-tantangan"></div>
+
+      <div class="kartu saran bertahap" id="saran"></div>
 
       <div class="aksi">
         <button type="button" class="tombol wa" id="btn-wa">Kirim ke WhatsApp</button>
         <button type="button" class="tombol sekunder" id="btn-unduh">Unduh gambar hasil</button>
         <button type="button" class="tombol utama" id="btn-baru">Responden berikutnya</button>
       </div>
-      <p class="catatan">Hasil ini perkiraan berdasarkan FINDRISC (diabetes), Framingham non-lab (jantung), dan skor edukatif (hipertensi, berat badan). Bukan diagnosis. Kode responden: <span id="kode"></span></p>
+      <p class="catatan">Hasil ini perkiraan berdasarkan FINDRISC (diabetes), Framingham non-lab (jantung), dan skor edukatif (darah tinggi, berat badan). Bukan diagnosis. Kode responden: <span id="kode"></span></p>
+
+      <div class="mesin-waktu" id="mesin-waktu">
+        <img id="mw-ki" src="assets/img/ki-jempol.webp" alt="" width="56" height="56">
+        <div class="mw-isi">
+          <div class="mw-atas"><strong id="mw-usia">Usia</strong><span id="mw-ket"></span></div>
+          <input type="range" id="mw-tahun" min="0" max="20" step="1" value="20" aria-label="Mesin waktu: pilih berapa tahun lagi">
+          <div class="mw-skala"><span>Sekarang</span><span>+10 th</span><span>+20 th</span></div>
+        </div>
+        <button type="button" class="mw-putar" id="mw-putar" aria-label="Putar mesin waktu">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path id="mw-ikon" d="M8 5v14l11-7z" fill="currentColor"/></svg>
+        </button>
+      </div>
     </section>
+
+    <!-- ========== TANTANGAN 7 HARI ========== -->
+    <section class="layar" data-layar="tantangan">
+      <header class="kepala">
+        <button type="button" class="kembali" data-ke="beranda" aria-label="Kembali">&larr;</button>
+        <span class="judul-kecil">Tantangan 7 hari</span>
+      </header>
+      <div class="kartu ki-hasil" id="tg-ki"></div>
+      <div class="kartu">
+        <div class="tg-progres"><span id="tg-bar"></span></div>
+        <p class="tg-ket" id="tg-ket"></p>
+      </div>
+      <div class="kartu" id="tg-grid"></div>
+      <div class="kartu tg-lencana" id="tg-lencana" hidden>
+        <img src="assets/img/ki-rayakan.webp" alt="" width="120" height="93">
+        <div><strong>Lencana Sehatki'</strong><span>7 hari tantangan selesai. Kamu luar biasa!</span></div>
+      </div>
+      <button type="button" class="tombol sekunder" id="tg-baru" hidden>Isi ulang Sehatki' untuk tantangan baru</button>
+      <button type="button" class="tombol-teks" id="tg-henti">Hentikan tantangan</button>
+    </section>
+
+    <div class="ki-melayang" id="ki-melayang" hidden>
+      <div class="ki-balon" id="ki-balon" aria-live="polite"></div>
+      <img id="ki-gambar" src="assets/img/ki-jempol.webp" alt="Ki'" width="80" height="80">
+    </div>
 
   </main>
 

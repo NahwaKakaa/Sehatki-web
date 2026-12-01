@@ -22,7 +22,9 @@ $kolom = [
     'jantung_tetap' => 'Jantung proyeksi tetap (%)', 'jantung_baik' => 'Jantung proyeksi diperbaiki (%)',
     'ht_tetap' => 'Skor darah tinggi proyeksi tetap', 'ht_baik' => 'Skor darah tinggi proyeksi diperbaiki',
     'imt_tetap' => 'IMT proyeksi tetap', 'imt_baik' => 'IMT proyeksi diperbaiki',
-    'target_aktif' => 'Target perbaikan dipilih',
+    'target_aktif' => 'Kebiasaan yang diubah di coba-coba',
+    'coba' => 'Pengaturan coba-coba (JSON)',
+    'tantangan' => 'Tantangan 7 hari dipilih',
 ];
 
 $out = fopen('php://output', 'w');

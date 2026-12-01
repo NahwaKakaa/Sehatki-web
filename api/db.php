@@ -64,7 +64,17 @@ function sehatki_siapkan_tabel(PDO $pdo): void
         imt_tetap DECIMAL(4,1) NOT NULL, imt_baik DECIMAL(4,1) NOT NULL,
         INDEX idx_lokasi (lokasi), INDEX idx_waktu (waktu_isi)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    // Migrasi: kolom coba-coba & tantangan (ditambahkan setelah versi pertama)
+    if (!$pdo->query("SHOW COLUMNS FROM responden LIKE 'coba'")->fetch()) {
+        $pdo->exec("ALTER TABLE responden ADD COLUMN coba VARCHAR(255) NOT NULL DEFAULT '', ADD COLUMN tantangan VARCHAR(120) NOT NULL DEFAULT ''");
+    }
 }
+
+/* Nama kebiasaan yang bisa diubah warga (coba-coba & tantangan) */
+const NAMA_UBAH = [
+    'rokok' => 'Berhenti/kurangi rokok', 'olahraga' => 'Olahraga', 'sayur' => 'Sayur + buah',
+    'manis' => 'Minuman manis', 'asin' => 'Makanan asin/instan', 'tidur' => 'Tidur', 'berat' => 'Turunkan berat badan',
+];
 
 /* Kategori tiga tingkat untuk dashboard (selaras dengan assets/js/skor.js) */
 function tingkat_diabetes(float $p): string { return $p <= 4 ? 'Rendah' : ($p <= 17 ? 'Sedang' : 'Tinggi'); }

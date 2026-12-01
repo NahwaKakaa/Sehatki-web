@@ -53,6 +53,7 @@ $hitKeb = []; $nKel = array_fill_keys(array_keys($kelompok), 0);
 foreach ($kebiasaan as $nama => $_) { $hitKeb[$nama] = ['semua' => 0] + array_fill_keys(array_keys($kelompok), 0); }
 
 $usia = []; $laki = 0; $petugas = 0;
+$ingin = array_fill_keys(array_keys(NAMA_UBAH), ['coba' => 0, 'tg' => 0]);
 $proy = ['diab_tetap' => [], 'diab_baik' => [], 'jantung_tetap' => [], 'jantung_baik' => [], 'ht_tetap' => [], 'ht_baik' => [], 'imt_tetap' => [], 'imt_baik' => []];
 
 foreach ($baris as $r) {
@@ -67,6 +68,8 @@ foreach ($baris as $r) {
     foreach ($kelompok as $kn => $fn) if ($fn($r)) { $kel = $kn; $nKel[$kn]++; }
     foreach ($kebiasaan as $nama => $fn) if ($fn($r)) { $hitKeb[$nama]['semua']++; $hitKeb[$nama][$kel]++; }
     foreach ($proy as $k => $_) if ($r[$k] !== null) $proy[$k][] = (float)$r[$k];
+    foreach (array_filter(explode(',', (string)$r['target_aktif'])) as $id) if (isset($ingin[$id])) $ingin[$id]['coba']++;
+    foreach (array_filter(explode(',', (string)($r['tantangan'] ?? ''))) as $id) if (isset($ingin[$id])) $ingin[$id]['tg']++;
 }
 
 // urutkan kebiasaan dari yang paling banyak
@@ -79,6 +82,8 @@ $dataGrafik = [
         'nama' => $k, 'semua' => $persen($v['semua'], $n),
         'kel' => array_map(fn($kn) => $persen($v[$kn], $nKel[$kn]), array_keys($kelompok)),
     ], array_keys($hitKeb), $hitKeb),
+    'ingin' => array_values(array_map(fn($k) => ['nama' => NAMA_UBAH[$k], 'coba' => $persen($ingin[$k]['coba'], $n), 'tg' => $persen($ingin[$k]['tg'], $n)],
+        array_keys(array_filter($ingin, fn($x) => $x['coba'] + $x['tg'] > 0)))),
     'kelompok' => array_map(fn($kn) => $kn . ' (n=' . $nKel[$kn] . ')', array_keys($kelompok)),
 ];
 $fmt = fn($x, $d = 1) => $x === null ? '–' : number_format($x, $d, ',', '.');
@@ -138,6 +143,14 @@ $qs = http_build_query(array_filter($f));
     <p class="ket">Persentase responden per kelompok usia. Angka di label = semua responden.</p>
     <div class="kanvas" style="height:<?= 60 + 46 * count($dataGrafik['kebiasaan']) ?>px"><canvas id="g-kebiasaan" role="img" aria-label="Persentase kebiasaan berisiko per kelompok usia"></canvas></div>
   </section>
+
+  <?php if ($dataGrafik['ingin']): ?>
+  <section class="kartu">
+    <h2>Kebiasaan yang paling ingin diubah warga</h2>
+    <p class="ket">Persentase responden yang mengubah kebiasaan itu di mode coba-coba, dan yang memilihnya sebagai tantangan 7 hari.</p>
+    <div class="kanvas" style="height:<?= 60 + 46 * count($dataGrafik['ingin']) ?>px"><canvas id="g-ingin" role="img" aria-label="Kebiasaan yang paling ingin diubah warga"></canvas></div>
+  </section>
+  <?php endif; ?>
 
   <section class="kartu">
     <h2>Rata-rata proyeksi: kebiasaan tetap vs diperbaiki</h2>

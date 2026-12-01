@@ -68,8 +68,12 @@
       { maks: 999, nama: 'Obesitas', warna: 'merah' }
     ],
 
-    titikTahun: [0, 10, 20]
+    titikTahun: [0, 10, 20],   // titik yang dikirim ke server
+    tahunMaks: 20              // proyeksi dihitung tiap tahun 0..20
   };
+
+  // urutan pilihan untuk slider coba-coba
+  var SKALA = { d3: ['<5', '5-6', '7-8', '>8'], d7: ['0', '1-2', '3-4', '5+'], d9: ['0-1', '2-4', '5+'] };
 
   var TARGET = [
     { id: 'rokok', label: 'Berhenti merokok' },
@@ -179,6 +183,42 @@
     return n;
   }
 
+  /* ---------- Coba-coba: kebiasaan diatur bebas lewat slider ---------- */
+  function ubahAwal(j) {
+    return {
+      rokok: j.d1 === 'ya' ? j.d2 : 0, olahraga: j.d4, manis: j.d8,
+      sayur: SKALA.d7.indexOf(j.d7), asin: SKALA.d9.indexOf(j.d9), tidur: SKALA.d3.indexOf(j.d3), berat: false
+    };
+  }
+  function ubahTarget(j) {
+    var u = ubahAwal(j), rel = targetRelevan(j).map(function (t) { return t.id; });
+    if (rel.indexOf('rokok') !== -1) u.rokok = 0;
+    if (rel.indexOf('olahraga') !== -1) u.olahraga = Math.max(u.olahraga, 150);
+    if (rel.indexOf('sayur') !== -1) u.sayur = Math.max(u.sayur, 2);
+    if (rel.indexOf('manis') !== -1) u.manis = Math.min(u.manis, 1);
+    if (rel.indexOf('asin') !== -1) u.asin = 0;
+    if (rel.indexOf('tidur') !== -1 && u.tidur < 2) u.tidur = 2;
+    if (rel.indexOf('berat') !== -1) u.berat = true;
+    return u;
+  }
+  function terapkanUbah(j, u) {
+    var n = JSON.parse(JSON.stringify(j));
+    if (j.d1 === 'ya') { if (u.rokok <= 0) { n.d1 = 'berhenti'; n.d2 = 0; } else n.d2 = u.rokok; }
+    n.d4 = u.olahraga; if (u.olahraga >= 150) n.d5 = true;
+    n.d8 = u.manis;
+    n.d7 = SKALA.d7[u.sayur]; if (u.sayur >= 2) n.d6 = true;
+    n.d9 = SKALA.d9[u.asin];
+    n.d3 = SKALA.d3[u.tidur];
+    n._turunkanBerat = !!u.berat && hitungImt(j.bb, j.tb) >= 25;
+    return n;
+  }
+  /* Daftar kebiasaan yang berbeda dari kebiasaan sekarang (untuk dicatat) */
+  function daftarUbah(j, u) {
+    var a = ubahAwal(j), out = [];
+    ['rokok', 'olahraga', 'manis', 'sayur', 'asin', 'tidur', 'berat'].forEach(function (k) { if (a[k] !== u[k]) out.push(k); });
+    return out;
+  }
+
   /* Target mana saja yang benar-benar mengubah sesuatu untuk warga ini */
   function targetRelevan(j) {
     return TARGET.filter(function (t) {
@@ -197,10 +237,10 @@
 
   /* ---------- Proyeksi satu skenario ---------- */
   function proyeksi(j) {
-    var b = KONFIG.berat, maksTahun = Math.max.apply(null, KONFIG.titikTahun);
+    var b = KONFIG.berat, maksTahun = KONFIG.tahunMaks;
     var bb = j.bb, titik = [];
     for (var t = 0; t <= maksTahun; t++) {
-      if (KONFIG.titikTahun.indexOf(t) !== -1) {
+      {
         var usia = j.usia + t;
         var imt = hitungImt(bb, j.tb);
         var lp = j.lp == null ? null : j.lp + (bb - j.bb) * b.cmPinggangPerKg;
@@ -234,11 +274,11 @@
   }
 
   /* ---------- Hitung semuanya ---------- */
-  function hitung(j, targetAktif) {
+  function hitung(j, ubah) {
     var relevan = targetRelevan(j).map(function (t) { return t.id; });
-    var aktif = (targetAktif || relevan).filter(function (id) { return relevan.indexOf(id) !== -1; });
+    ubah = ubah || ubahTarget(j);
     var tetap = proyeksi(j);
-    var baik = proyeksi(terapkanTarget(j, aktif));
+    var baik = proyeksi(terapkanUbah(j, ubah));
 
     var bebanTetap = bebanAkhir(tetap);
     var dampak = relevan.map(function (id) {
@@ -252,7 +292,7 @@
     return {
       imtSekarang: Math.round(hitungImt(j.bb, j.tb) * 10) / 10,
       targetRelevan: TARGET.filter(function (t) { return relevan.indexOf(t.id) !== -1; }),
-      targetAktif: aktif,
+      ubah: ubah,
       tetap: tetap,
       diperbaiki: baik,
       dampakTeratas: dampak
@@ -260,7 +300,8 @@
   }
 
   var api = {
-    KONFIG: KONFIG, TARGET: TARGET, hitung: hitung,
+    KONFIG: KONFIG, TARGET: TARGET, SKALA: SKALA, hitung: hitung,
+    ubahAwal: ubahAwal, ubahTarget: ubahTarget, daftarUbah: daftarUbah,
     hitungImt: hitungImt, findrisc: findrisc, framingham: framingham, hipertensi: hipertensi
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

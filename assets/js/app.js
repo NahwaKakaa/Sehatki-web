@@ -6,44 +6,133 @@
     // Alamat API penyimpan data (tidak dipakai saat file dibuka langsung tanpa server)
     apiUrl: /^https?:$/.test(location.protocol) ? 'api/simpan.php' : null,
     kunciAntrean: 'sehatki_antrean',
+    kunciTantangan: 'sehatki_tantangan',
     warnaTetap: '#c2410c',
     warnaBaik: '#2563eb'
   };
 
   var S = window.SkorSehatki;
-  var state = { mode: null, lokasi: '', pilihan: {}, jawaban: null, kode: null, targetAktif: null, hasil: null, grafik: [] };
+  var state = {
+    mode: null, lokasi: '', pilihan: {}, jawaban: null, kode: null,
+    ubah: null, tahun: 20, hasil: null, grafik: {}, tantanganDipilih: [], tingkatBaik: null
+  };
+  var gerakDikurangi = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var angka = function (n, d) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: d == null ? 1 : d }); };
+  var pct = function (v) { return angka(v) + '%'; };
+  function getar() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) { /* tidak didukung */ } }
+  function gambarKi(nama) { return 'assets/img/' + nama + '.webp'; }
 
-  /* ---------- Navigasi ---------- */
+  /* ================= NAVIGASI ================= */
+  var LAYAR_KUESIONER = ['profil', 'riwayat', 'kebiasaan'];
   function tampilkan(nama) {
     $$('.layar').forEach(function (l) { l.classList.toggle('aktif', l.dataset.layar === nama); });
     window.scrollTo(0, 0);
     if (nama === 'beranda' || nama === 'persetujuan') perbaruiStatus();
+    if (nama === 'beranda') perbaruiKartuTantangan();
+    if (nama !== 'hasil') hentikanPutar();
+    var adaKi = LAYAR_KUESIONER.indexOf(nama) !== -1;
+    $('#ki-melayang').hidden = !adaKi;
+    if (adaKi) kiBicara(SAPA_LAYAR[nama].img, SAPA_LAYAR[nama].teks);
   }
   $$('[data-ke]').forEach(function (b) { b.addEventListener('click', function () { tampilkan(b.dataset.ke); }); });
 
-  /* ---------- Tombol pilihan ---------- */
+  /* ================= KI' BEREAKSI DI KUESIONER ================= */
+  var SAPA_LAYAR = {
+    profil: { img: 'ki-menyapa', teks: 'Kenalan dulu, ya!' },
+    riwayat: { img: 'ki-jempol', teks: 'Jawab jujur, datanya tanpa nama kok.' },
+    kebiasaan: { img: 'ki-jempol', teks: 'Sedikit lagi!' }
+  };
+  var C = 'ki-cemas', J = 'ki-jempol', R = 'ki-rayakan', M = 'ki-menyapa';
+  var REAKSI = {
+    jk: { L: [M, 'Salam kenal!'], P: [M, 'Salam kenal!'] },
+    c1: { ya: [C, 'Rutin kontrol tensi, ya.'], tidak: [J, 'Bagus!'], belum: [J, 'Nanti coba cek tensi di Posbindu, gratis.'] },
+    c2: { ya: [J, 'Minum obatnya teratur, ya.'], tidak: [J, 'Oke, dicatat.'] },
+    c3: { ya: [C, 'Gula darah perlu dipantau rutin.'], tidak: [J, 'Mantap!'], belum: [J, 'Cek gula darah juga bisa di Posbindu.'] },
+    c4: { tidak: [J, 'Oke!'], jauh: [J, 'Dicatat, kita lebih waspada.'], dekat: [C, 'Riwayat keluarga bikin kita perlu lebih waspada.'] },
+    c5: { ya: [C, 'Jaga garam dan cek tensi rutin, nah.'], tidak: [J, 'Oke!'], tidaktahu: [J, 'Tidak apa-apa.'] },
+    d1: { tidak: [R, 'Hebat, bebas rokok!'], berhenti: [R, 'Keren, sudah berhenti!'], ya: [C, 'Rokok bikin jantung kerja lebih keras.'] },
+    d3: { '<5': [C, 'Kurang tidur bisa menaikkan tekanan darah.'], '5-6': [C, 'Coba tambah sedikit jam tidurnya.'], '7-8': [J, 'Tidur cukup, mantap!'], '>8': [J, 'Tidurnya cukup panjang.'] },
+    d5: { ya: [R, 'Aktif tiap hari, keren!'], tidak: [C, 'Jalan kaki 30 menit sehari sudah cukup.'] },
+    d6: { ya: [J, 'Sayur dan buah tiap hari, mantap!'], tidak: [C, 'Yuk, tambah sayur atau buah tiap hari.'] },
+    d7: { '0': [C, 'Usahakan 3 sampai 4 porsi sehari.'], '1-2': [C, 'Sedikit lagi ke 3 sampai 4 porsi.'], '3-4': [R, 'Pas sekali!'], '5+': [R, 'Luar biasa!'] },
+    d8: { '0': [R, 'Tanpa minuman manis, hebat!'], '1': [J, 'Masih wajar.'], '2': [C, 'Gula berlebih bikin berat naik.'], '3': [C, 'Coba kurangi pelan-pelan, ya.'] },
+    d9: { '0-1': [J, 'Bagus, garam terkendali.'], '2-4': [C, 'Kurangi sedikit, ya.'], '5+': [C, 'Garam tinggi bikin tensi naik.'] }
+  };
+  var timerBalon = null;
+  function kiBicara(img, teks) {
+    var gb = $('#ki-gambar'), bl = $('#ki-balon');
+    gb.src = gambarKi(img);
+    bl.textContent = teks;
+    bl.classList.add('tampil');
+    var wadah = $('#ki-melayang');
+    wadah.classList.remove('pantul'); void wadah.offsetWidth; wadah.classList.add('pantul');
+    clearTimeout(timerBalon);
+    timerBalon = setTimeout(function () { bl.classList.remove('tampil'); }, 3600);
+  }
+  $('#ki-gambar').addEventListener('click', function () { $('#ki-balon').classList.toggle('tampil'); });
+
+  function gulirKeBerikut(kartu) {
+    var layar = kartu.closest('.layar');
+    var semua = $$('.kartu', layar), mulai = semua.indexOf(kartu);
+    for (var i = mulai + 1; i < semua.length; i++) {
+      var g = $('.pilihan', semua[i]);
+      if (g && !state.pilihan[g.dataset.nama] && semua[i].offsetParent !== null) {
+        var el = semua[i];
+        setTimeout(function () { el.scrollIntoView({ behavior: gerakDikurangi ? 'auto' : 'smooth', block: 'center' }); }, 260);
+        return;
+      }
+    }
+    var tombol = $('[data-lanjut]', layar);
+    if (tombol) setTimeout(function () { tombol.scrollIntoView({ behavior: gerakDikurangi ? 'auto' : 'smooth', block: 'center' }); }, 260);
+  }
+
+  /* ================= TOMBOL PILIHAN ================= */
   $$('.pilihan').forEach(function (grup) {
     var nama = grup.dataset.nama;
     grup.setAttribute('role', 'group');
     $$('button', grup).forEach(function (btn) {
       btn.setAttribute('aria-pressed', 'false');
       btn.addEventListener('click', function () {
+        var pertamaKali = !state.pilihan[nama];
         $$('button', grup).forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
         btn.setAttribute('aria-pressed', 'true');
         state.pilihan[nama] = btn.dataset.nilai;
+        getar();
         var kartu = grup.closest('.kartu');
         if (kartu) kartu.classList.remove('kosong');
-        if (nama === 'mode') { state.mode = btn.dataset.nilai; $('#btn-mulai').disabled = false; }
+        if (nama === 'mode') { state.mode = btn.dataset.nilai; $('#btn-mulai').disabled = false; return; }
         if (nama === 'd1') $('#blok-d2').hidden = btn.dataset.nilai !== 'ya';
+        var r = REAKSI[nama] && REAKSI[nama][btn.dataset.nilai];
+        if (r) kiBicara(r[0], r[1]);
+        if (pertamaKali && kartu && !(nama === 'd1' && btn.dataset.nilai === 'ya')) gulirKeBerikut(kartu);
       });
     });
   });
 
-  /* ---------- Beranda & persetujuan ---------- */
+  /* ================= BERANDA ================= */
+  var TIPS = [
+    'Jalan kaki 30 menit sehari sudah termasuk olahraga.',
+    'Ganti teh manis dengan air putih, gulanya berkurang banyak.',
+    'Tidur 7 sampai 8 jam membantu menjaga tekanan darah.',
+    'Isi setengah piring dengan sayur dan buah.',
+    'Cek tensi dan gula darah gratis di Posbindu.',
+    'Kurangi mi instan dan ikan asin, garamnya tinggi.',
+    'Berhenti merokok kapan pun tetap ada manfaatnya.',
+    'Naik tangga lebih sehat daripada lift.',
+    'Satu gelas minuman manis bisa berisi 4 sendok gula.',
+    'Turun 5% berat badan saja sudah menurunkan risiko diabetes.'
+  ];
+  var tipKe = -1;
+  $('#hero-ki').addEventListener('click', function () {
+    var b = $('#hero-ki');
+    b.classList.remove('lompat'); void b.offsetWidth; b.classList.add('lompat');
+    getar();
+    tipKe = (tipKe + 1 + Math.floor(Math.random() * (TIPS.length - 1))) % TIPS.length;
+    $('#balon-beranda').textContent = TIPS[tipKe];
+  });
   $('#btn-mulai').addEventListener('click', function () {
     $('#blok-lokasi').hidden = state.mode !== 'petugas';
     tampilkan('persetujuan');
@@ -54,24 +143,33 @@
     tampilkan('profil');
   });
 
-  /* ---------- Slider ---------- */
+  /* ================= SLIDER KUESIONER ================= */
   $('#d2').addEventListener('input', function (e) { $('#out-d2').textContent = e.target.value; });
-  function perbaruiD4() {
+  var timerD4 = null;
+  function perbaruiD4(bicara) {
     var v = +$('#d4').value, ket = $('#ket-d4');
     $('#out-d4').textContent = v + ' menit';
     if (v < 150) { ket.textContent = 'Kurang'; ket.className = 'ket w-oranye'; }
     else if (v < 300) { ket.textContent = 'Cukup'; ket.className = 'ket w-hijau'; }
     else { ket.textContent = 'Sangat baik'; ket.className = 'ket w-hijau'; }
+    if (bicara) {
+      clearTimeout(timerD4);
+      timerD4 = setTimeout(function () {
+        if (v < 150) kiBicara(C, 'Targetnya 150 menit per minggu. Pasti bisa!');
+        else if (v < 300) kiBicara(J, 'Sudah memenuhi target, mantap!');
+        else kiBicara(R, 'Aktif sekali, luar biasa!');
+      }, 350);
+    }
   }
-  $('#d4').addEventListener('input', perbaruiD4);
-  perbaruiD4();
+  $('#d4').addEventListener('input', function () { perbaruiD4(true); });
+  perbaruiD4(false);
 
   $('#lp-tidak-tahu').addEventListener('change', function (e) {
     $('#lp').disabled = e.target.checked;
     if (e.target.checked) $('#lp').value = '';
   });
 
-  /* ---------- Validasi tiap layar ---------- */
+  /* ================= VALIDASI ================= */
   function wajibPilih(nama) {
     var ok = !!state.pilihan[nama];
     var kartu = $('.pilihan[data-nama="' + nama + '"]').closest('.kartu');
@@ -82,8 +180,8 @@
   function gulirKeMasalah(layar) {
     var el = $('.kosong, .galat.tampil', $('[data-layar="' + layar + '"]'));
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    kiBicara(C, 'Ada yang belum diisi, ya.');
   }
-
   var validasi = {
     profil: function () {
       var ok = true, usia = +$('#usia').value, bb = +$('#bb').value, tb = +$('#tb').value;
@@ -94,26 +192,20 @@
       ok = wajibPilih('jk') && ok;
       return ok;
     },
-    riwayat: function () {
-      return ['c1', 'c2', 'c3', 'c4', 'c5'].map(wajibPilih).every(Boolean);
-    },
-    kebiasaan: function () {
-      return ['d1', 'd3', 'd5', 'd6', 'd7', 'd8', 'd9'].map(wajibPilih).every(Boolean);
-    }
+    riwayat: function () { return ['c1', 'c2', 'c3', 'c4', 'c5'].map(wajibPilih).every(Boolean); },
+    kebiasaan: function () { return ['d1', 'd3', 'd5', 'd6', 'd7', 'd8', 'd9'].map(wajibPilih).every(Boolean); }
   };
   var berikut = { profil: 'riwayat', riwayat: 'kebiasaan', kebiasaan: 'hasil' };
-
   $$('[data-lanjut]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var layar = btn.dataset.lanjut;
       if (!validasi[layar]()) { gulirKeMasalah(layar); return; }
       tampilkan(berikut[layar]);
       // grafik digambar setelah layar hasil tampil supaya ukurannya benar
-      if (berikut[layar] === 'hasil') { kumpulkanJawaban(); state.targetAktif = null; renderHasil(true); }
+      if (berikut[layar] === 'hasil') { kumpulkanJawaban(); bangunHasil(); }
     });
   });
 
-  /* ---------- Kumpulkan jawaban ---------- */
   function kumpulkanJawaban() {
     var p = state.pilihan, lp = $('#lp').value;
     state.jawaban = {
@@ -125,246 +217,395 @@
     };
     if (!state.kode) state.kode = buatKode();
   }
-
   function buatKode() {
     var d = new Date(), pad = function (n) { return String(n).padStart(2, '0'); };
     return 'SK-' + String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' +
       Math.random().toString(36).slice(2, 6).toUpperCase();
   }
 
-  /* ---------- Hasil ---------- */
-  var labelPenyakit = { diabetes: 'Diabetes', jantung: 'Penyakit jantung', hipertensi: 'Darah tinggi', imt: 'Berat badan' };
-
-  function renderHasil(simpanBaru) {
-    var j = state.jawaban;
-    var h = S.hitung(j, state.targetAktif);
-    state.hasil = h;
-    if (state.targetAktif === null) state.targetAktif = h.targetAktif.slice();
-
-    $('#kode').textContent = state.kode;
-    var awal = h.tetap[0], akhir = h.tetap[h.tetap.length - 1];
-    $('#ringkas').innerHTML =
-      '<div><div class="sub">IMT sekarang</div><div class="angka">' + angka(h.imtSekarang) + '</div></div>' +
-      '<span class="lencana w-' + awal.warnaImt + '">' + awal.kategoriImt + '</span>' +
-      '<div style="text-align:right"><div class="sub">Proyeksi</div><strong>Usia ' + awal.usia + ' → ' + akhir.usia + '</strong></div>';
-
-    renderKi(h);
-    renderChip(h);
-    renderGrafik(h);
-    renderDampak(h);
-    renderSaran(h);
-    $('#btn-baru').textContent = state.mode === 'petugas' ? 'Responden berikutnya' : 'Ulangi dari awal';
-    simpanRekaman(simpanBaru);
-  }
-
-  /* Ki' menyesuaikan ekspresi dengan tingkat risiko di akhir proyeksi (kebiasaan tetap) */
-  function tingkatKi(h) {
-    var a = h.tetap[h.tetap.length - 1];
-    var w = [a.diabetes.warna, a.warnaImt];
-    var ij = idxJantung(h.tetap);
-    if (ij !== -1) w.push(h.tetap[ij].jantung.warna);
-    if (!a.hipertensi.terdiagnosis) w.push(a.hipertensi.warna);
-    if (w.indexOf('merah') !== -1 || w.indexOf('oranye') !== -1) return 'tinggi';
-    if (w.indexOf('kuning') !== -1) return 'sedang';
-    return 'rendah';
-  }
-  var KI = {
-    tinggi: { img: 'ki-cemas', pesan: 'Wah, risikomu cukup tinggi kalau kebiasaan tetap.', sub: 'Tapi tenang, masih bisa diperbaiki. Ayo mi, mulai dari satu kebiasaan dulu!' },
-    sedang: { img: 'ki-jempol', pesan: 'Sudah lumayan, tinggal sedikit lagi!', sub: 'Lihat perubahan kecil yang paling berdampak di bawah.' },
-    rendah: { img: 'ki-rayakan', pesan: 'Mantap! Kebiasaanta sudah bagus.', sub: 'Pertahankan, dan tetap cek kesehatan rutin, nah.' }
-  };
-  function renderKi(h) {
-    var k = KI[tingkatKi(h)];
-    $('#ki-hasil').innerHTML = '<img src="assets/img/' + k.img + '.webp" alt="Ki\', maskot Sehatki\'" width="112" height="112">' +
-      '<div><div class="pesan-ki">' + k.pesan + '</div><div class="sub-ki">' + k.sub + '</div></div>';
-  }
-
-  function renderChip(h) {
-    var blok = $('#blok-target');
-    if (!h.targetRelevan.length) {
-      blok.innerHTML = '<p class="label">Kebiasaanmu sudah bagus</p><p class="bantu" style="margin:0">Tidak ada kebiasaan utama yang perlu diperbaiki, jadi kedua garis sama. Pertahankan!</p>';
-      return;
-    }
-    blok.innerHTML = '<p class="label">Perbaikan yang dihitung</p><p class="bantu">Matikan yang terasa belum sanggup. Grafik langsung berubah.</p><div class="chip-daftar"></div>';
-    var wadah = $('.chip-daftar', blok);
-    h.targetRelevan.forEach(function (t) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.textContent = t.label;
-      b.setAttribute('aria-pressed', state.targetAktif.indexOf(t.id) !== -1 ? 'true' : 'false');
-      b.addEventListener('click', function () {
-        var i = state.targetAktif.indexOf(t.id);
-        if (i === -1) state.targetAktif.push(t.id); else state.targetAktif.splice(i, 1);
-        renderHasil(false);
-      });
-      wadah.appendChild(b);
-    });
-  }
-
-  // indeks titik terakhir yang punya nilai jantung (Framingham hanya 30–74 th)
+  /* ================= TINGKAT & KI' DI HASIL ================= */
   function idxJantung(titik) {
     for (var i = titik.length - 1; i >= 0; i--) if (titik[i].jantung) return i;
     return -1;
   }
-
-  function labelX(titik) {
-    return titik.map(function (t) { return t.tahun === 0 ? ['Sekarang', '(' + t.usia + ' th)'] : ['+' + t.tahun + ' tahun', '(' + t.usia + ' th)']; });
+  function tingkatTitik(t) {
+    var w = [t.diabetes.warna, t.warnaImt];
+    if (t.jantung) w.push(t.jantung.warna);
+    if (!t.hipertensi.terdiagnosis) w.push(t.hipertensi.warna);
+    if (w.indexOf('merah') !== -1 || w.indexOf('oranye') !== -1) return 'tinggi';
+    if (w.indexOf('kuning') !== -1) return 'sedang';
+    return 'rendah';
+  }
+  function tingkatKi(h) { return tingkatTitik(h.tetap[h.tetap.length - 1]); }
+  var KI = {
+    tinggi: { img: 'ki-cemas', pesan: 'Wah, risikomu cukup tinggi kalau kebiasaan tetap.', sub: 'Tapi tenang, masih bisa diperbaiki. Coba geser pengaturan di bawah.' },
+    sedang: { img: 'ki-jempol', pesan: 'Sudah lumayan, tinggal sedikit lagi!', sub: 'Coba atur kebiasaan di bawah dan lihat bedanya.' },
+    rendah: { img: 'ki-rayakan', pesan: 'Mantap! Kebiasaanta sudah bagus.', sub: 'Pertahankan, dan tetap cek kesehatan rutin, nah.' }
+  };
+  function renderKi(h) {
+    var k = KI[tingkatKi(h)];
+    $('#ki-hasil').innerHTML = '<img src="' + gambarKi(k.img) + '" alt="Ki\', maskot Sehatki\'" width="112" height="112">' +
+      '<div><div class="pesan-ki">' + k.pesan + '</div><div class="sub-ki">' + k.sub + '</div></div>';
   }
 
-  // Plugin kecil: tulis nilai di dekat titik
-  var labelTitik = {
-    id: 'labelTitik',
-    afterDatasetsDraw: function (chart, args, opt) {
-      var ctx = chart.ctx;
-      chart.data.datasets.forEach(function (ds, i) {
-        var meta = chart.getDatasetMeta(i);
-        meta.data.forEach(function (pt, k) {
-          var v = ds.data[k];
-          if (v == null) return;
-          ctx.save();
-          ctx.font = '700 12px system-ui, sans-serif';
-          ctx.fillStyle = ds.borderColor;
-          ctx.textAlign = 'center';
-          var lain = chart.data.datasets[i === 0 ? 1 : 0].data[k];
-          if (i === 1 && lain != null && Math.abs(lain - v) < 1e-9) { ctx.restore(); return; } // nilai sama: cukup satu label
-          // garis yang lebih tinggi labelnya di atas, yang lebih rendah di bawah
-          var atas = lain == null ? true : (i === 0 ? v >= lain : v > lain);
-          if (!atas && pt.y + 20 > chart.chartArea.bottom - 2) atas = true; // jangan menabrak sumbu bawah
-          ctx.fillText(opt.format(v), pt.x, atas ? pt.y - 10 : pt.y + 20);
-          ctx.restore();
+  /* ================= COBA-COBA ================= */
+  function daftarKontrol(j) {
+    var imt = S.hitungImt(j.bb, j.tb);
+    return [
+      { k: 'rokok', label: 'Rokok per hari', min: 0, max: Math.max(1, j.d2), ada: j.d1 === 'ya',
+        tampil: function (v) { return v === 0 ? 'Berhenti' : v + ' batang'; },
+        catatan: 'Model risiko hanya membedakan merokok atau tidak. Mengurangi tetap baik, tapi risiko turun paling besar saat berhenti.' },
+      { k: 'olahraga', label: 'Olahraga per minggu', min: 0, max: 600, step: 15, ada: true, tampil: function (v) { return v + ' menit'; } },
+      { k: 'manis', label: 'Minuman manis per hari', min: 0, max: 3, ada: true, tampil: function (v) { return v === 3 ? '3+ gelas' : v + ' gelas'; } },
+      { k: 'sayur', label: 'Sayur + buah per hari', min: 0, max: 3, ada: true, tampil: function (v) { return ['0', '1–2', '3–4', '5+'][v] + ' porsi'; } },
+      { k: 'asin', label: 'Asin/instan per minggu', min: 0, max: 2, ada: true, tampil: function (v) { return ['0–1', '2–4', '5+'][v] + ' kali'; } },
+      { k: 'tidur', label: 'Tidur per malam', min: 0, max: 3, ada: true, tampil: function (v) { return ['< 5', '5–6', '7–8', '> 8'][v] + ' jam'; } },
+      { k: 'berat', jenis: 'saklar', label: 'Turunkan berat badan pelan-pelan', ada: imt >= 25 }
+    ].filter(function (x) { return x.ada; });
+  }
+  function bangunCoba() {
+    var j = state.jawaban, awal = S.ubahAwal(j), wadah = $('#coba-isi');
+    wadah.innerHTML = '';
+    daftarKontrol(j).forEach(function (kt) {
+      var el = document.createElement('div');
+      el.className = 'coba-baris'; el.dataset.k = kt.k;
+      if (kt.jenis === 'saklar') {
+        el.innerHTML = '<label class="saklar"><span><strong>' + kt.label + '</strong><span class="coba-sekarang">Sekitar 0,5 kg per tahun sampai IMT 23</span></span>' +
+          '<input type="checkbox" role="switch"><i aria-hidden="true"></i></label>';
+        var cb = $('input', el);
+        cb.checked = !!state.ubah.berat;
+        cb.addEventListener('change', function () { state.ubah.berat = cb.checked; getar(); jadwalPerbarui(); tandaiBaris(); });
+      } else {
+        el.innerHTML = '<div class="coba-atas"><label for="coba-' + kt.k + '"><strong>' + kt.label + '</strong>' +
+          '<span class="coba-sekarang">Sekarang: ' + kt.tampil(awal[kt.k]) + '</span></label><output>' + kt.tampil(state.ubah[kt.k]) + '</output></div>' +
+          '<input type="range" id="coba-' + kt.k + '" min="' + kt.min + '" max="' + kt.max + '" step="' + (kt.step || 1) + '" value="' + state.ubah[kt.k] + '">' +
+          (kt.catatan ? '<p class="coba-catatan">' + kt.catatan + '</p>' : '');
+        var rg = $('input', el), out = $('output', el);
+        rg.addEventListener('input', function () {
+          state.ubah[kt.k] = +rg.value;
+          out.textContent = kt.tampil(+rg.value);
+          jadwalPerbarui(); tandaiBaris();
         });
+        rg.addEventListener('change', getar);
+      }
+      wadah.appendChild(el);
+    });
+    tandaiBaris();
+  }
+  function tandaiBaris() {
+    var awal = S.ubahAwal(state.jawaban);
+    $$('.coba-baris').forEach(function (el) {
+      var k = el.dataset.k;
+      el.classList.toggle('berubah', awal[k] !== state.ubah[k]);
+    });
+  }
+  function setUbah(u) {
+    state.ubah = JSON.parse(JSON.stringify(u));
+    bangunCoba();
+    perbarui();
+  }
+  $('#btn-target').addEventListener('click', function () { getar(); setUbah(S.ubahTarget(state.jawaban)); });
+  $('#btn-sekarang').addEventListener('click', function () { getar(); setUbah(S.ubahAwal(state.jawaban)); });
+
+  var rafPerbarui = null;
+  function jadwalPerbarui() {
+    if (rafPerbarui) return;
+    rafPerbarui = requestAnimationFrame(function () { rafPerbarui = null; perbarui(); });
+  }
+
+  /* ================= GRAFIK ================= */
+  var PENYAKIT = [
+    { id: 'diabetes', judul: 'Diabetes', judulY: 'Risiko 10 tahun', fmt: pct, nilai: function (t) { return t.diabetes.persen; },
+      batas: function () { return { min: 0, max: 55 }; } },
+    { id: 'jantung', judul: 'Penyakit jantung', judulY: 'Risiko 10 tahun', fmt: pct, nilai: function (t) { return t.jantung ? t.jantung.persen : null; },
+      batas: function (h) { var m = 0; h.tetap.concat(h.diperbaiki).forEach(function (t) { if (t.jantung) m = Math.max(m, t.jantung.persen); }); return { min: 0, max: Math.max(10, Math.ceil(m / 5) * 5 + 5) }; } },
+    { id: 'hipertensi', judul: 'Darah tinggi', judulY: 'Skor (0–15)', fmt: function (v) { return String(v); }, nilai: function (t) { return t.hipertensi.skor; },
+      batas: function () { return { min: 0, max: 15 }; } },
+    { id: 'imt', judul: 'Berat badan', judulY: 'IMT (kg/m²)', fmt: function (v) { return angka(v); }, nilai: function (t) { return t.imt; },
+      batas: function (h) { var s = h.tetap.concat(h.diperbaiki).map(function (t) { return t.imt; }); return { min: Math.max(10, Math.floor(Math.min.apply(null, s) - 3)), max: Math.ceil(Math.max.apply(null, s) + 3) }; } }
+  ];
+
+  function labelTahun(titik) {
+    return titik.map(function (t) { return t.tahun === 0 ? ['Sekarang', '(' + t.usia + ' th)'] : ['+' + t.tahun + ' th', '(' + t.usia + ')']; });
+  }
+
+  // Garis "mesin waktu" + label nilai di tahun yang dipilih
+  var pluginTahun = {
+    id: 'garisTahun',
+    afterDatasetsDraw: function (chart, args, opt) {
+      var ctx = chart.ctx, x = chart.scales.x.getPixelForValue(state.tahun), area = chart.chartArea;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(124, 58, 237, .55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke();
+      ctx.setLineDash([]);
+      var d0 = chart.data.datasets[0].data[state.tahun], d1 = chart.data.datasets[1].data[state.tahun];
+      [[0, d0, d1], [1, d1, d0]].forEach(function (z) {
+        var v = z[1]; if (v == null) return;
+        var pt = chart.getDatasetMeta(z[0]).data[state.tahun]; if (!pt) return;
+        if (z[0] === 1 && z[2] != null && Math.abs(z[2] - v) < 1e-9) return;
+        var atas = z[2] == null ? true : (z[0] === 0 ? v >= z[2] : v > z[2]);
+        if (!atas && pt.y + 20 > area.bottom - 2) atas = true;
+        ctx.font = '800 12px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.fillStyle = chart.data.datasets[z[0]].borderColor;
+        ctx.textAlign = x > area.right - 30 ? 'right' : (x < area.left + 30 ? 'left' : 'center');
+        ctx.fillText(opt.format(v), x + (ctx.textAlign === 'right' ? -6 : ctx.textAlign === 'left' ? 6 : 0), atas ? pt.y - 10 : pt.y + 20);
       });
+      ctx.restore();
     }
   };
 
-  function buatGrafik(kanvas, titikTetap, titikBaik, ambil, opsi) {
+  function buatGrafik(kanvas, p, h, animasi) {
+    var b = p.batas(h);
     return new Chart(kanvas, {
       type: 'line',
       data: {
-        labels: labelX(titikTetap),
+        labels: labelTahun(h.tetap),
         datasets: [
-          { label: 'Kalau kebiasaan tetap', data: titikTetap.map(ambil), borderColor: APP.warnaTetap, backgroundColor: APP.warnaTetap,
-            borderDash: [6, 4], borderWidth: 3, pointRadius: 5, pointStyle: 'rectRot', tension: 0.25, spanGaps: false },
-          { label: 'Kalau kebiasaan diperbaiki', data: titikBaik.map(ambil), borderColor: APP.warnaBaik, backgroundColor: APP.warnaBaik,
-            borderWidth: 3, pointRadius: 5, tension: 0.25, spanGaps: false }
+          { label: 'Kalau kebiasaan tetap', data: h.tetap.map(p.nilai), borderColor: APP.warnaTetap, backgroundColor: APP.warnaTetap,
+            borderDash: [6, 4], borderWidth: 3, tension: 0.3, pointStyle: 'rectRot', spanGaps: false,
+            pointRadius: function (c) { return c.dataIndex === state.tahun ? 6 : 0; } },
+          { label: 'Kalau seperti pengaturan', data: h.diperbaiki.map(p.nilai), borderColor: APP.warnaBaik, backgroundColor: APP.warnaBaik,
+            borderWidth: 3, tension: 0.3, spanGaps: false,
+            fill: { target: 0, above: 'rgba(194, 65, 12, .10)', below: 'rgba(37, 99, 235, .12)' },
+            pointRadius: function (c) { return c.dataIndex === state.tahun ? 6 : 0; } }
         ]
       },
       options: {
-        responsive: true, maintainAspectRatio: false, animation: false,
-        layout: { padding: { top: 18, bottom: 6, left: 4, right: 16 } },
+        responsive: true, maintainAspectRatio: false,
+        animation: animasi && !gerakDikurangi ? { duration: 1100, easing: 'easeOutQuart' } : false,
+        interaction: { mode: 'index', intersect: false },
+        layout: { padding: { top: 20, bottom: 4, left: 4, right: 14 } },
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + opsi.format(c.parsed.y); } } },
-          labelTitik: { format: opsi.format }
+          tooltip: { callbacks: { label: function (c) { return c.parsed.y == null ? '' : c.dataset.label + ': ' + p.fmt(c.parsed.y); } } },
+          garisTahun: { format: p.fmt }
         },
         scales: {
-          y: { min: opsi.min, max: opsi.max, ticks: { callback: function (v) { return opsi.tick ? opsi.tick(v) : v; }, maxTicksLimit: 5 },
-               title: { display: true, text: opsi.judulY, font: { size: 11 } }, grid: { color: '#eef0ee' } },
-          x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          y: { min: b.min, max: b.max, ticks: { maxTicksLimit: 5, callback: function (v) { return p.fmt(v); } },
+               title: { display: true, text: p.judulY, font: { size: 11 } }, grid: { color: '#eef1f8' } },
+          x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, font: { size: 11 },
+               callback: function (v, i) { return i % 10 === 0 ? this.getLabelForValue(v) : ''; } } }
+        },
+        onClick: function (e, el, chart) {
+          var i = chart.scales.x.getValueForPixel(e.x);
+          if (i != null) aturTahun(Math.max(0, Math.min(20, Math.round(i))));
         }
       },
-      plugins: [labelTitik]
+      plugins: [pluginTahun]
+    });
+  }
+
+  function lencanaSekarang(warna, teks) { return '<span class="lencana w-' + warna + '">Sekarang: ' + teks + '</span>'; }
+
+  function bangunGrafik(h) {
+    Object.keys(state.grafik).forEach(function (k) { state.grafik[k].destroy(); });
+    state.grafik = {};
+    var wadah = $('#grafik-daftar');
+    wadah.innerHTML = '';
+    PENYAKIT.forEach(function (p) {
+      var el = document.createElement('div');
+      el.className = 'kartu grafik-kartu bertahap';
+      el.id = 'kartu-' + p.id;
+      var t0 = h.tetap[0], lencana = '';
+      if (p.id === 'diabetes') lencana = lencanaSekarang(t0.diabetes.warna, t0.diabetes.kategori);
+      if (p.id === 'jantung' && t0.jantung) lencana = lencanaSekarang(t0.jantung.warna, pct(t0.jantung.persen));
+      if (p.id === 'hipertensi' && !t0.hipertensi.terdiagnosis) lencana = lencanaSekarang(t0.hipertensi.warna, t0.hipertensi.kategori);
+      if (p.id === 'imt') lencana = lencanaSekarang(t0.warnaImt, t0.kategoriImt);
+      if (p.id === 'hipertensi' && t0.hipertensi.terdiagnosis) {
+        el.innerHTML = '<h3>' + p.judul + '</h3><div class="info-khusus">Kamu sudah pernah dinyatakan darah tinggi. Yang terpenting sekarang: rutin cek tensi dan kontrol ke puskesmas, serta minum obat sesuai anjuran.</div>';
+        wadah.appendChild(el);
+        return;
+      }
+      el.innerHTML = '<h3>' + p.judul + lencana + '</h3><p class="kalimat"></p>' +
+        '<div class="kanvas"><canvas role="img"></canvas></div><div class="banding"></div>' +
+        (p.id === 'imt' ? '<p class="bantu" style="margin:8px 0 0">IMT normal 18,5–25 (Kemenkes). Di atas 27 termasuk obesitas.</p>' : '') +
+        (p.id === 'jantung' ? '<p class="bantu jantung-catatan" style="margin:8px 0 0"></p>' : '');
+      wadah.appendChild(el);
+      state.grafik[p.id] = buatGrafik($('canvas', el), p, h, true);
     });
   }
 
   function kotakBanding(judul, a, b) {
-    return '<div class="banding">' +
-      '<div class="w-' + a.warna + '"><span>Tetap, ' + judul + '</span><strong>' + a.nilai + '</strong>' + a.kat + '</div>' +
-      '<div class="w-' + b.warna + '"><span>Diperbaiki, ' + judul + '</span><strong>' + b.nilai + '</strong>' + b.kat + '</div></div>';
+    return '<div class="w-' + a.warna + '"><span>Tetap, ' + judul + '</span><strong>' + a.nilai + '</strong>' + a.kat + '</div>' +
+      '<div class="w-' + b.warna + '"><span>Pengaturanmu, ' + judul + '</span><strong>' + b.nilai + '</strong>' + b.kat + '</div>';
   }
 
-  function renderGrafik(h) {
-    state.grafik.forEach(function (g) { g.destroy(); });
-    state.grafik = [];
-    var wadah = $('#grafik-daftar');
-    wadah.innerHTML = '';
-    var T = h.tetap, B = h.diperbaiki, n = T.length - 1, uA = T[n].usia;
-    var pct = function (v) { return angka(v) + '%'; };
+  function perbaruiTeks(h) {
+    var i = state.tahun, T = h.tetap[i], B = h.diperbaiki[i], u = 'usia ' + T.usia;
+    var el;
+    el = $('#kartu-diabetes');
+    $('.kalimat', el).innerHTML = 'Di ' + u + ', sekitar <strong>' + T.diabetes.persen + ' dari 100 orang</strong> dengan kebiasaan sepertimu terkena diabetes dalam 10 tahun. Dengan pengaturanmu: <strong>' + B.diabetes.persen + ' dari 100</strong>.';
+    $('.banding', el).innerHTML = kotakBanding(u, { warna: T.diabetes.warna, nilai: pct(T.diabetes.persen), kat: T.diabetes.kategori }, { warna: B.diabetes.warna, nilai: pct(B.diabetes.persen), kat: B.diabetes.kategori });
 
-    function kartu(id, judul, lencana, kalimat, isiBawah, tanpaGrafik) {
-      var el = document.createElement('div');
-      el.className = 'kartu grafik-kartu';
-      el.innerHTML = '<h3>' + judul + lencana + '</h3><p class="kalimat">' + kalimat + '</p>' +
-        (tanpaGrafik ? '' : '<div class="kanvas"><canvas id="g-' + id + '" role="img"></canvas></div>') + isiBawah;
-      wadah.appendChild(el);
-      return el;
-    }
-    function lencana(warna, teks) { return '<span class="lencana w-' + warna + '">Sekarang: ' + teks + '</span>'; }
-
-    // Diabetes
-    var dT = T[n].diabetes, dB = B[n].diabetes;
-    kartu('diabetes', 'Diabetes', lencana(T[0].diabetes.warna, T[0].diabetes.kategori),
-      'Di usia ' + uA + ', sekitar <strong>' + dT.persen + ' dari 100 orang</strong> dengan kebiasaan sepertimu terkena diabetes dalam 10 tahun. Kalau diperbaiki: <strong>' + dB.persen + ' dari 100</strong>.',
-      kotakBanding('usia ' + uA, { warna: dT.warna, nilai: dT.persen + '%', kat: dT.kategori }, { warna: dB.warna, nilai: dB.persen + '%', kat: dB.kategori }));
-    var g1 = $('#g-diabetes');
-    g1.setAttribute('aria-label', 'Risiko diabetes: kebiasaan tetap ' + T.map(function (t) { return t.diabetes.persen + '%'; }).join(', ') + '; diperbaiki ' + B.map(function (t) { return t.diabetes.persen + '%'; }).join(', '));
-    state.grafik.push(buatGrafik(g1, T, B, function (t) { return t.diabetes.persen; }, { min: 0, max: 55, format: pct, tick: pct, judulY: 'Risiko 10 tahun' }));
-
-    // Jantung
-    var ij = idxJantung(T);
-    if (ij === -1) {
-      kartu('jantung', 'Penyakit jantung', '', '', '<p class="bantu" style="margin:0">Model risiko jantung hanya berlaku untuk usia 30–74 tahun.</p>', true);
+    el = $('#kartu-jantung');
+    var cat = $('.jantung-catatan', el);
+    if (T.jantung) {
+      $('.kalimat', el).innerHTML = 'Di ' + u + ', risiko serangan jantung atau stroke dalam 10 tahun sekitar <strong>' + pct(T.jantung.persen) + '</strong>. Dengan pengaturanmu: <strong>' + pct(B.jantung.persen) + '</strong>.';
+      $('.banding', el).innerHTML = kotakBanding(u, { warna: T.jantung.warna, nilai: pct(T.jantung.persen), kat: T.jantung.kategori }, { warna: B.jantung.warna, nilai: pct(B.jantung.persen), kat: B.jantung.kategori });
     } else {
-      var jT = T[ij].jantung, jB = B[ij].jantung, uJ = T[ij].usia;
-      var catatan = '';
-      if (!T[0].jantung) catatan = '<p class="bantu" style="margin:8px 0 0">Risiko jantung baru bisa dihitung mulai usia 30, jadi titik "sekarang" tidak ditampilkan.</p>';
-      else if (ij < n) catatan = '<p class="bantu" style="margin:8px 0 0">Model ini hanya berlaku sampai usia 74, jadi titik setelahnya tidak ditampilkan.</p>';
-      kartu('jantung', 'Penyakit jantung', T[0].jantung ? lencana(T[0].jantung.warna, angka(T[0].jantung.persen) + '%') : '',
-        'Di usia ' + uJ + ', risiko serangan jantung atau stroke dalam 10 tahun sekitar <strong>' + pct(jT.persen) + '</strong>. Kalau diperbaiki: <strong>' + pct(jB.persen) + '</strong>.',
-        kotakBanding('usia ' + uJ, { warna: jT.warna, nilai: pct(jT.persen), kat: jT.kategori }, { warna: jB.warna, nilai: pct(jB.persen), kat: jB.kategori }) + catatan);
-      var maxJ = Math.max(10, Math.ceil(Math.max(jT.persen, jB.persen) / 5) * 5 + 5);
-      var g2 = $('#g-jantung');
-      g2.setAttribute('aria-label', 'Risiko penyakit jantung di usia ' + uJ + ': tetap ' + pct(jT.persen) + ', diperbaiki ' + pct(jB.persen));
-      state.grafik.push(buatGrafik(g2, T, B, function (t) { return t.jantung ? t.jantung.persen : null; }, { min: 0, max: maxJ, format: pct, tick: pct, judulY: 'Risiko 10 tahun' }));
+      $('.kalimat', el).innerHTML = 'Di ' + u + ', model risiko jantung belum bisa dipakai karena hanya berlaku untuk usia 30–74 tahun. Geser mesin waktu ke usia 30 ke atas.';
+      $('.banding', el).innerHTML = '';
+    }
+    cat.textContent = !h.tetap[0].jantung ? 'Risiko jantung baru dihitung mulai usia 30.' : (idxJantung(h.tetap) < h.tetap.length - 1 ? 'Model ini hanya berlaku sampai usia 74.' : '');
+
+    el = $('#kartu-hipertensi');
+    if (!T.hipertensi.terdiagnosis) {
+      $('.kalimat', el).innerHTML = 'Skor faktor risiko darah tinggi di ' + u + ': <strong>' + T.hipertensi.skor + ' dari 15 (' + T.hipertensi.kategori.toLowerCase() + ')</strong>. Dengan pengaturanmu: <strong>' + B.hipertensi.skor + ' (' + B.hipertensi.kategori.toLowerCase() + ')</strong>.';
+      $('.banding', el).innerHTML = kotakBanding(u, { warna: T.hipertensi.warna, nilai: T.hipertensi.skor + '/15', kat: T.hipertensi.kategori }, { warna: B.hipertensi.warna, nilai: B.hipertensi.skor + '/15', kat: B.hipertensi.kategori });
     }
 
-    // Hipertensi
-    if (T[0].hipertensi.terdiagnosis) {
-      kartu('hipertensi', 'Darah tinggi', '', '',
-        '<div class="info-khusus">Kamu sudah pernah dinyatakan darah tinggi. Yang terpenting sekarang: rutin cek tensi dan kontrol ke puskesmas, serta minum obat sesuai anjuran.</div>', true);
-    } else {
-      var hT = T[n].hipertensi, hB = B[n].hipertensi;
-      kartu('hipertensi', 'Darah tinggi', lencana(T[0].hipertensi.warna, T[0].hipertensi.kategori),
-        'Skor faktor risiko darah tinggi di usia ' + uA + ': <strong>' + hT.skor + ' dari 15 (' + hT.kategori.toLowerCase() + ')</strong>. Kalau diperbaiki: <strong>' + hB.skor + ' (' + hB.kategori.toLowerCase() + ')</strong>.',
-        kotakBanding('usia ' + uA, { warna: hT.warna, nilai: hT.skor + '/15', kat: hT.kategori }, { warna: hB.warna, nilai: hB.skor + '/15', kat: hB.kategori }));
-      var g3 = $('#g-hipertensi');
-      g3.setAttribute('aria-label', 'Skor darah tinggi di usia ' + uA + ': tetap ' + hT.skor + ', diperbaiki ' + hB.skor + ' dari 15');
-      state.grafik.push(buatGrafik(g3, T, B, function (t) { return t.hipertensi.skor; }, { min: 0, max: 15, format: function (v) { return String(v); }, judulY: 'Skor (0–15)' }));
-    }
-
-    // Berat badan
-    var iT = T[n], iB = B[n];
-    kartu('imt', 'Berat badan', lencana(T[0].warnaImt, T[0].kategoriImt),
-      'Di usia ' + uA + ', berat badanmu diperkirakan <strong>' + angka(iT.bb) + ' kg</strong> (IMT ' + angka(iT.imt) + '). Kalau diperbaiki: <strong>' + angka(iB.bb) + ' kg</strong> (IMT ' + angka(iB.imt) + ').',
-      kotakBanding('usia ' + uA, { warna: iT.warnaImt, nilai: 'IMT ' + angka(iT.imt), kat: iT.kategoriImt }, { warna: iB.warnaImt, nilai: 'IMT ' + angka(iB.imt), kat: iB.kategoriImt }) +
-      '<p class="bantu" style="margin:8px 0 0">IMT normal 18,5–25 (Kemenkes). Di atas 27 termasuk obesitas.</p>');
-    var semua = T.concat(B).map(function (t) { return t.imt; });
-    var g4 = $('#g-imt');
-    g4.setAttribute('aria-label', 'IMT di usia ' + uA + ': tetap ' + angka(iT.imt) + ', diperbaiki ' + angka(iB.imt));
-    state.grafik.push(buatGrafik(g4, T, B, function (t) { return t.imt; }, {
-      min: Math.max(10, Math.floor(Math.min.apply(null, semua) - 3)), max: Math.ceil(Math.max.apply(null, semua) + 3),
-      format: function (v) { return angka(v); }, judulY: 'IMT (kg/m²)' }));
+    el = $('#kartu-imt');
+    $('.kalimat', el).innerHTML = 'Di ' + u + ', berat badanmu diperkirakan <strong>' + angka(T.bb) + ' kg</strong> (IMT ' + angka(T.imt) + '). Dengan pengaturanmu: <strong>' + angka(B.bb) + ' kg</strong> (IMT ' + angka(B.imt) + ').';
+    $('.banding', el).innerHTML = kotakBanding(u, { warna: T.warnaImt, nilai: 'IMT ' + angka(T.imt), kat: T.kategoriImt }, { warna: B.warnaImt, nilai: 'IMT ' + angka(B.imt), kat: B.kategoriImt });
   }
 
+  /* ================= MESIN WAKTU ================= */
+  var KI_MW = { tinggi: ['ki-cemas', 'kalau tetap, risikomu tinggi'], sedang: ['ki-jempol', 'kalau tetap, risikomu sedang'], rendah: ['ki-rayakan', 'kalau tetap, risikomu rendah'] };
+  function perbaruiMesinWaktu(h) {
+    var i = state.tahun, t = h.tetap[i], k = KI_MW[tingkatTitik(t)];
+    $('#mw-usia').textContent = 'Usia ' + t.usia + (i === 0 ? ' (sekarang)' : ' (' + i + ' tahun lagi)');
+    $('#mw-ket').textContent = k[1];
+    var img = $('#mw-ki');
+    if (img.getAttribute('src') !== gambarKi(k[0])) img.src = gambarKi(k[0]);
+    $('#mw-tahun').value = i;
+    $('#mw-tahun').style.setProperty('--isi', (i / 20 * 100) + '%');
+  }
+  function aturTahun(i) {
+    state.tahun = i;
+    Object.keys(state.grafik).forEach(function (k) { state.grafik[k].update('none'); });
+    perbaruiTeks(state.hasil);
+    perbaruiMesinWaktu(state.hasil);
+  }
+  $('#mw-tahun').addEventListener('input', function (e) { hentikanPutar(); aturTahun(+e.target.value); });
+  $('#mw-tahun').addEventListener('change', getar);
+  var timerPutar = null;
+  function hentikanPutar() {
+    if (!timerPutar) return;
+    clearInterval(timerPutar); timerPutar = null;
+    $('#mw-ikon').setAttribute('d', 'M8 5v14l11-7z');
+    $('#mw-putar').setAttribute('aria-label', 'Putar mesin waktu');
+  }
+  $('#mw-putar').addEventListener('click', function () {
+    getar();
+    if (timerPutar) { hentikanPutar(); return; }
+    if (state.tahun >= 20) aturTahun(0);
+    $('#mw-ikon').setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z');
+    $('#mw-putar').setAttribute('aria-label', 'Jeda mesin waktu');
+    timerPutar = setInterval(function () {
+      if (state.tahun >= 20) { hentikanPutar(); return; }
+      aturTahun(state.tahun + 1);
+    }, 180);
+  });
+
+  /* ================= HASIL: BANGUN & PERBARUI ================= */
+  function renderRingkas(h) {
+    var awal = h.tetap[0], akhir = h.tetap[h.tetap.length - 1];
+    $('#ringkas').innerHTML =
+      '<div><div class="sub">IMT sekarang</div><div class="angka" data-naik>' + angka(h.imtSekarang) + '</div></div>' +
+      '<span class="lencana w-' + awal.warnaImt + '">' + awal.kategoriImt + '</span>' +
+      '<div style="text-align:right"><div class="sub">Proyeksi</div><strong>Usia ' + awal.usia + ' &rarr; ' + akhir.usia + '</strong></div>';
+  }
+
+  function bangunHasil() {
+    var j = state.jawaban;
+    var h = S.hitung(j, null);
+    state.ubah = JSON.parse(JSON.stringify(h.ubah));
+    state.tahun = 20;
+    state.hasil = h;
+    state.tantanganDipilih = [];
+    $('#kode').textContent = state.kode;
+    renderKi(h);
+    renderRingkas(h);
+    bangunCoba();
+    bangunGrafik(h);
+    perbaruiTeks(h);
+    perbaruiMesinWaktu(h);
+    renderDampak(h);
+    renderPilihTantangan(h);
+    renderSaran(h);
+    $('#btn-baru').textContent = state.mode === 'petugas' ? 'Responden berikutnya' : 'Ulangi dari awal';
+    state.tingkatBaik = tingkatTitik(h.diperbaiki[20]);
+    pembukaan(h);
+    simpanRekaman();
+  }
+
+  function perbarui() {
+    var h = S.hitung(state.jawaban, state.ubah);
+    state.hasil = h;
+    PENYAKIT.forEach(function (p) {
+      var g = state.grafik[p.id]; if (!g) return;
+      g.data.datasets[1].data = h.diperbaiki.map(p.nilai);
+      var b = p.batas(h); g.options.scales.y.min = b.min; g.options.scales.y.max = b.max;
+      g.update('none');
+    });
+    perbaruiTeks(h);
+    perbaruiMesinWaktu(h);
+    var tb = tingkatTitik(h.diperbaiki[20]);
+    if (tb === 'rendah' && state.tingkatBaik !== 'rendah') konfeti(60);
+    state.tingkatBaik = tb;
+    simpanTertunda();
+  }
+
+  /* ================= PEMBUKAAN HASIL ================= */
+  function pembukaan(h) {
+    $$('[data-layar="hasil"] .bertahap').forEach(function (el, i) {
+      el.classList.remove('muncul'); void el.offsetWidth;
+      el.style.setProperty('--tunda', Math.min(i, 8) * 90 + 'ms');
+      el.classList.add('muncul');
+    });
+    $$('[data-layar="hasil"] [data-naik], #grafik-daftar .banding strong').forEach(hitungNaik);
+    if (tingkatKi(h) === 'rendah') setTimeout(function () { konfeti(120); }, 500);
+  }
+  function hitungNaik(el) {
+    if (gerakDikurangi) return;
+    var asli = el.textContent, m = asli.match(/\d+(?:[.,]\d+)?/);
+    if (!m) return;
+    var target = parseFloat(m[0].replace('.', '').replace(',', '.')), desimal = m[0].indexOf(',') !== -1 ? 1 : 0;
+    var mulai = performance.now(), lama = 900;
+    (function langkah(t) {
+      var p = Math.min(1, (t - mulai) / lama), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = asli.replace(m[0], angka(target * e, desimal));
+      if (p < 1) requestAnimationFrame(langkah); else el.textContent = asli;
+    })(mulai);
+  }
+  function konfeti(jumlah) {
+    if (gerakDikurangi) return;
+    var c = document.createElement('canvas');
+    c.className = 'konfeti';
+    c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
+    document.body.appendChild(c);
+    var x = c.getContext('2d'), w = c.width, hh = c.height, warna = ['#2563eb', '#7c3aed', '#facc15', '#60a5fa', '#a78bfa'];
+    var p = [];
+    for (var i = 0; i < jumlah; i++) p.push({ x: w / 2 + (Math.random() - .5) * w * .3, y: hh * .35, vx: (Math.random() - .5) * 18 * devicePixelRatio, vy: (-Math.random() * 16 - 6) * devicePixelRatio, r: (4 + Math.random() * 5) * devicePixelRatio, a: Math.random() * 6, va: (Math.random() - .5) * .4, w: warna[i % warna.length] });
+    var mulai = performance.now();
+    (function gambar(t) {
+      x.clearRect(0, 0, w, hh);
+      p.forEach(function (q) {
+        q.vy += .55 * devicePixelRatio; q.x += q.vx; q.y += q.vy; q.vx *= .99; q.a += q.va;
+        x.save(); x.translate(q.x, q.y); x.rotate(q.a); x.fillStyle = q.w; x.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); x.restore();
+      });
+      if (t - mulai < 2200) requestAnimationFrame(gambar); else c.remove();
+    })(mulai);
+  }
+
+  /* ================= DAMPAK & SARAN ================= */
   function rincianDampak(d, h) {
     var a = h.tetap[h.tetap.length - 1], b = d.titik[d.titik.length - 1];
     var kandidat = [
-      { k: 'diabetes', s: a.diabetes.persen - b.diabetes.persen, t: 'risiko diabetes ' + a.diabetes.persen + '% → ' + b.diabetes.persen + '%' },
-      { k: 'jantung', s: a.jantung ? a.jantung.persen - b.jantung.persen : 0, t: a.jantung ? 'risiko jantung ' + angka(a.jantung.persen) + '% → ' + angka(b.jantung.persen) + '%' : '' },
-      { k: 'hipertensi', s: ((a.hipertensi.skor || 0) - (b.hipertensi.skor || 0)) * 2, t: 'skor darah tinggi ' + a.hipertensi.skor + ' → ' + b.hipertensi.skor },
-      { k: 'imt', s: (a.imt - b.imt) * 2, t: 'berat ' + angka(a.bb) + ' → ' + angka(b.bb) + ' kg' }
+      { s: a.diabetes.persen - b.diabetes.persen, t: 'risiko diabetes ' + a.diabetes.persen + '% → ' + b.diabetes.persen + '%' },
+      { s: a.jantung && b.jantung ? a.jantung.persen - b.jantung.persen : 0, t: a.jantung && b.jantung ? 'risiko jantung ' + angka(a.jantung.persen) + '% → ' + angka(b.jantung.persen) + '%' : '' },
+      { s: ((a.hipertensi.skor || 0) - (b.hipertensi.skor || 0)) * 2, t: 'skor darah tinggi ' + a.hipertensi.skor + ' → ' + b.hipertensi.skor },
+      { s: (a.imt - b.imt) * 2, t: 'berat ' + angka(a.bb) + ' → ' + angka(b.bb) + ' kg' }
     ].filter(function (x) { return x.s > 0; }).sort(function (x, y) { return y.s - x.s; });
     return 'Di usia ' + a.usia + ': ' + kandidat.slice(0, 2).map(function (x) { return x.t; }).join(', ');
   }
-
   function renderDampak(h) {
-    var ol = $('#dampak');
     if (!h.dampakTeratas.length) { $('#blok-dampak').hidden = true; return; }
     $('#blok-dampak').hidden = false;
-    ol.innerHTML = h.dampakTeratas.map(function (d) {
+    $('#dampak').innerHTML = h.dampakTeratas.map(function (d) {
       return '<li><strong>' + d.label + '</strong><span>' + rincianDampak(d, h) + '</span></li>';
     }).join('');
   }
-
   function renderSaran(h) {
     var j = state.jawaban, s = h.tetap[0], out = [];
     var tinggi = s.diabetes.skor >= 12 || (s.jantung && s.jantung.persen >= 10) || (!s.hipertensi.terdiagnosis && s.hipertensi.skor >= 7);
@@ -376,22 +617,134 @@
     $('#saran').innerHTML = out.map(function (p) { return '<p>' + p + '</p>'; }).join('');
   }
 
-  /* ---------- Simpan anonim (antrean lokal) ---------- */
-  function bacaAntrean() {
-    try { return JSON.parse(localStorage.getItem(APP.kunciAntrean)) || []; } catch (e) { return []; }
+  /* ================= TANTANGAN 7 HARI ================= */
+  function tanggalIni(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
-  function tulisAntrean(a) {
-    try { localStorage.setItem(APP.kunciAntrean, JSON.stringify(a)); } catch (e) { /* penyimpanan penuh/diblokir */ }
+  function hariKe(tg) {
+    var a = new Date(tg.mulai + 'T00:00:00'), b = new Date(tanggalIni() + 'T00:00:00');
+    return Math.round((b - a) / 86400000) + 1;
   }
-  function simpanRekaman() {
-    var h = state.hasil, ringkas = function (arr) {
-      return arr.map(function (t) {
-        return { usia: t.usia, imt: t.imt, diabetes: t.diabetes.persen, jantung: t.jantung ? t.jantung.persen : null, hipertensi: t.hipertensi.skor };
+  function tanggalHari(tg, n) {
+    var a = new Date(tg.mulai + 'T00:00:00'); a.setDate(a.getDate() + n - 1); return tanggalIni(a);
+  }
+  function bacaTg() { try { return JSON.parse(localStorage.getItem(APP.kunciTantangan)); } catch (e) { return null; } }
+  function tulisTg(tg) { try { if (tg) localStorage.setItem(APP.kunciTantangan, JSON.stringify(tg)); else localStorage.removeItem(APP.kunciTantangan); } catch (e) { /* diblokir */ } }
+
+  function renderPilihTantangan(h) {
+    var blok = $('#blok-tantangan');
+    var calon = h.dampakTeratas.length ? h.dampakTeratas.map(function (d) { return { id: d.id, label: d.label }; }) : h.targetRelevan.slice(0, 3);
+    if (!calon.length) { blok.hidden = true; return; }
+    blok.hidden = false;
+    var petugas = state.mode === 'petugas';
+    blok.innerHTML = '<h3>Tantangan 7 hari</h3>' +
+      '<p class="bantu">' + (petugas ? 'Pilih 1–3 perubahan untuk dicoba warga selama seminggu, lalu kirim daftarnya ke WhatsApp warga.' : 'Pilih 1–3 perubahan, lalu centang setiap hari selama 7 hari. Ki\' akan menemanimu.') + '</p>' +
+      '<div class="chip-daftar">' + calon.map(function (c) { return '<button type="button" class="chip" aria-pressed="false" data-id="' + c.id + '">' + c.label + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="tombol utama" id="btn-mulai-tg" disabled>' + (petugas ? 'Kirim tantangan ke WhatsApp' : 'Mulai tantangan') + '</button>';
+    $$('.chip', blok).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var on = b.getAttribute('aria-pressed') === 'true';
+        var aktif = $$('.chip[aria-pressed="true"]', blok).length;
+        if (!on && aktif >= 3) { b.classList.add('goyang'); setTimeout(function () { b.classList.remove('goyang'); }, 400); return; }
+        b.setAttribute('aria-pressed', on ? 'false' : 'true'); getar();
+        state.tantanganDipilih = $$('.chip[aria-pressed="true"]', blok).map(function (x) { return x.dataset.id; });
+        $('#btn-mulai-tg').disabled = state.tantanganDipilih.length === 0;
       });
+    });
+    $('#btn-mulai-tg').addEventListener('click', function () {
+      var item = calon.filter(function (c) { return state.tantanganDipilih.indexOf(c.id) !== -1; });
+      simpanRekaman();
+      if (petugas) {
+        var teks = "Tantangan 7 hari dari Sehatki':\n" + item.map(function (c, i) { return (i + 1) + '. ' + c.label; }).join('\n') + '\n\nCentang setiap hari yang berhasil. Cek kebiasaanta, lihat masa depanta.';
+        window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener');
+        return;
+      }
+      tulisTg({ mulai: tanggalIni(), item: item, centang: {}, kode: state.kode });
+      konfeti(50);
+      tampilkan('tantangan');
+      renderTantangan();
+    });
+  }
+
+  var TG_KI = {
+    awal: ['ki-menyapa', 'Ayo mulai tantangan hari ini!', 'Centang yang sudah kamu lakukan hari ini.'],
+    sebagian: ['ki-jempol', 'Sedikit lagi untuk hari ini!', 'Tinggal beberapa lagi, kamu pasti bisa.'],
+    selesaiHari: ['ki-rayakan', 'Tantangan hari ini selesai!', 'Sampai jumpa besok, ya.'],
+    tamat: ['ki-rayakan', 'Kamu menuntaskan tantangan 7 hari!', 'Kebiasaan baru sudah mulai terbentuk. Pertahankan!'],
+    lewat: ['ki-jempol', 'Tantangan 7 hari sudah berakhir.', 'Isi ulang Sehatki\' untuk memulai tantangan baru.']
+  };
+  function renderTantangan() {
+    var tg = bacaTg();
+    if (!tg) { tampilkan('beranda'); return; }
+    var n = hariKe(tg), hariIni = tanggalIni();
+    var penuh = function (tgl) { var c = tg.centang[tgl] || []; return tg.item.every(function (it) { return c.indexOf(it.id) !== -1; }); };
+    var selesai = 0; for (var d = 1; d <= 7; d++) if (penuh(tanggalHari(tg, d))) selesai++;
+    var cHariIni = tg.centang[hariIni] || [];
+    var k = selesai === 7 ? TG_KI.tamat : n > 7 ? TG_KI.lewat : penuh(hariIni) ? TG_KI.selesaiHari : cHariIni.length ? TG_KI.sebagian : TG_KI.awal;
+    $('#tg-ki').innerHTML = '<img src="' + gambarKi(k[0]) + '" alt="Ki\'" width="112" height="112"><div><div class="pesan-ki">' + k[1] + '</div><div class="sub-ki">' + k[2] + '</div></div>';
+    $('#tg-bar').style.width = (selesai / 7 * 100) + '%';
+    $('#tg-ket').textContent = (n <= 7 ? 'Hari ke-' + n + ' dari 7. ' : '') + selesai + ' dari 7 hari tuntas.';
+    var html = '<div class="tg-tabel"><div class="tg-baris tg-kepala"><span></span>';
+    for (d = 1; d <= 7; d++) html += '<span class="' + (d === n ? 'hari-ini' : '') + '">H' + d + '</span>';
+    html += '</div>';
+    tg.item.forEach(function (it) {
+      html += '<div class="tg-baris"><span class="tg-label">' + it.label + '</span>';
+      for (var d2 = 1; d2 <= 7; d2++) {
+        var tgl = tanggalHari(tg, d2), sudah = (tg.centang[tgl] || []).indexOf(it.id) !== -1, depan = d2 > n;
+        html += '<button type="button" class="tg-cek' + (sudah ? ' sudah' : '') + (d2 === n ? ' hari-ini' : '') + '" data-tgl="' + tgl + '" data-id="' + it.id + '"' +
+          (depan ? ' disabled' : '') + ' aria-pressed="' + sudah + '" aria-label="' + it.label + ', hari ' + d2 + '"></button>';
+      }
+      html += '</div>';
+    });
+    html += '</div><p class="bantu" style="margin:10px 0 0">Lupa mencentang kemarin? Boleh menyusul.</p>';
+    $('#tg-grid').innerHTML = html;
+    $$('.tg-cek', $('#tg-grid')).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = bacaTg(), c = t.centang[b.dataset.tgl] || [], i = c.indexOf(b.dataset.id);
+        if (i === -1) c.push(b.dataset.id); else c.splice(i, 1);
+        t.centang[b.dataset.tgl] = c; tulisTg(t); getar();
+        var sebelum = selesai;
+        renderTantangan();
+        var sesudah = 0, tt = bacaTg(); for (var d3 = 1; d3 <= 7; d3++) { var cc = tt.centang[tanggalHari(tt, d3)] || []; if (tt.item.every(function (it) { return cc.indexOf(it.id) !== -1; })) sesudah++; }
+        if (sesudah > sebelum) konfeti(sesudah === 7 ? 160 : 50);
+      });
+    });
+    $('#tg-lencana').hidden = selesai !== 7;
+    $('#tg-baru').hidden = !(selesai === 7 || n > 7);
+    $('#tg-henti').textContent = 'Hentikan tantangan';
+    $('#tg-henti').dataset.yakin = '';
+  }
+  $('#tg-henti').addEventListener('click', function () {
+    var b = $('#tg-henti');
+    if (!b.dataset.yakin) { b.dataset.yakin = '1'; b.textContent = 'Yakin? Ketuk sekali lagi untuk menghentikan'; return; }
+    tulisTg(null); tampilkan('beranda');
+  });
+  $('#tg-baru').addEventListener('click', function () { tulisTg(null); resetForm(); tampilkan('beranda'); });
+  $('#btn-tg-lanjut').addEventListener('click', function () { tampilkan('tantangan'); renderTantangan(); });
+  function perbaruiKartuTantangan() {
+    var tg = bacaTg(), b = $('#btn-tg-lanjut');
+    if (!tg) { b.hidden = true; return; }
+    var n = hariKe(tg);
+    b.hidden = false;
+    $('#tg-lanjut-ket').textContent = n <= 7 ? 'Hari ke-' + n + ' dari 7' : 'Lihat hasil tantanganmu';
+  }
+
+  /* ================= SIMPAN ANONIM (ANTREAN LOKAL) ================= */
+  function bacaAntrean() { try { return JSON.parse(localStorage.getItem(APP.kunciAntrean)) || []; } catch (e) { return []; } }
+  function tulisAntrean(a) { try { localStorage.setItem(APP.kunciAntrean, JSON.stringify(a)); } catch (e) { /* penuh/diblokir */ } }
+  var timerSimpan = null;
+  function simpanTertunda() { clearTimeout(timerSimpan); timerSimpan = setTimeout(simpanRekaman, 1500); }
+  function simpanRekaman() {
+    clearTimeout(timerSimpan);
+    var h = state.hasil, pilih = S.KONFIG.titikTahun;
+    var ringkas = function (arr) {
+      return pilih.map(function (i) { var t = arr[i]; return { usia: t.usia, imt: t.imt, diabetes: t.diabetes.persen, jantung: t.jantung ? t.jantung.persen : null, hipertensi: t.hipertensi.skor }; });
     };
     var rek = {
       kode: state.kode, waktu: new Date().toISOString(), mode: state.mode, lokasi: state.lokasi,
-      jawaban: state.jawaban, targetAktif: state.targetAktif, tetap: ringkas(h.tetap), diperbaiki: ringkas(h.diperbaiki), terkirim: false
+      jawaban: state.jawaban, targetAktif: S.daftarUbah(state.jawaban, state.ubah), coba: state.ubah,
+      tantangan: state.tantanganDipilih, tetap: ringkas(h.tetap), diperbaiki: ringkas(h.diperbaiki), terkirim: false
     };
     var a = bacaAntrean().filter(function (r) { return r.kode !== rek.kode; });
     a.push(rek);
@@ -409,8 +762,9 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (hasil) {
         var kode = hasil.diterima || [];
-        var a = bacaAntrean().map(function (r) { if (kode.indexOf(r.kode) !== -1) r.terkirim = true; return r; });
-        // simpan paling banyak 300 data yang sudah terkirim di HP
+        var waktuKirim = {};
+        belum.forEach(function (r) { waktuKirim[r.kode] = r.waktu; });
+        var a = bacaAntrean().map(function (r) { if (kode.indexOf(r.kode) !== -1 && r.waktu === waktuKirim[r.kode]) r.terkirim = true; return r; });
         var terkirim = a.filter(function (r) { return r.terkirim; });
         if (terkirim.length > 300) { var buang = terkirim.slice(0, terkirim.length - 300).map(function (r) { return r.kode; }); a = a.filter(function (r) { return buang.indexOf(r.kode) === -1; }); }
         tulisAntrean(a);
@@ -427,19 +781,20 @@
   }
   window.addEventListener('online', kirimAntrean);
   kirimAntrean();
+  perbaruiKartuTantangan();
 
-  /* ---------- Bagikan ---------- */
+  /* ================= BAGIKAN ================= */
   function teksRingkas() {
     var h = state.hasil, a = h.tetap[h.tetap.length - 1], b = h.diperbaiki[h.diperbaiki.length - 1];
     var baris = [
       "Hasil Sehatki' — perkiraan di usia " + a.usia + ':',
       '',
-      '• Diabetes: ' + a.diabetes.persen + '% → ' + b.diabetes.persen + '% kalau kebiasaan diperbaiki',
+      '- Diabetes: ' + a.diabetes.persen + '% → ' + b.diabetes.persen + '% kalau kebiasaan diperbaiki'
     ];
     var ij = idxJantung(h.tetap);
-    if (ij !== -1) baris.push('• Jantung (usia ' + h.tetap[ij].usia + '): ' + angka(h.tetap[ij].jantung.persen) + '% → ' + angka(h.diperbaiki[ij].jantung.persen) + '%');
-    if (!a.hipertensi.terdiagnosis) baris.push('• Skor darah tinggi: ' + a.hipertensi.skor + '/15 → ' + b.hipertensi.skor + '/15');
-    baris.push('• Berat badan: ' + angka(a.bb) + ' kg → ' + angka(b.bb) + ' kg');
+    if (ij !== -1) baris.push('- Jantung (usia ' + h.tetap[ij].usia + '): ' + angka(h.tetap[ij].jantung.persen) + '% → ' + angka(h.diperbaiki[ij].jantung.persen) + '%');
+    if (!a.hipertensi.terdiagnosis) baris.push('- Skor darah tinggi: ' + a.hipertensi.skor + '/15 → ' + b.hipertensi.skor + '/15');
+    baris.push('- Berat badan: ' + angka(a.bb) + ' kg → ' + angka(b.bb) + ' kg');
     if (h.dampakTeratas.length) {
       baris.push('', 'Perubahan paling berdampak:');
       h.dampakTeratas.forEach(function (d, i) { baris.push((i + 1) + '. ' + d.label); });
@@ -456,7 +811,7 @@
     var gbr = new Image();
     gbr.onload = function () { gambarHasil(h, gbr); };
     gbr.onerror = function () { gambarHasil(h, null); };
-    gbr.src = 'assets/img/' + k.img + '.webp';
+    gbr.src = gambarKi(k.img);
   });
 
   function gambarHasil(h, ki) {
@@ -509,10 +864,10 @@
     link.click();
   }
 
-  /* ---------- Responden berikutnya ---------- */
-  $('#btn-baru').addEventListener('click', function () {
+  /* ================= RESPONDEN BERIKUTNYA ================= */
+  function resetForm() {
     state.pilihan = { mode: state.mode };
-    state.jawaban = null; state.kode = null; state.targetAktif = null; state.hasil = null;
+    state.jawaban = null; state.kode = null; state.ubah = null; state.hasil = null; state.tantanganDipilih = [];
     $$('.pilihan').forEach(function (g) {
       if (g.dataset.nama === 'mode') return;
       $$('button', g).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
@@ -520,10 +875,14 @@
     ['usia', 'bb', 'tb', 'lp'].forEach(function (id) { $('#' + id).value = ''; });
     $('#lp').disabled = false; $('#lp-tidak-tahu').checked = false;
     $('#d2').value = 10; $('#out-d2').textContent = '10'; $('#blok-d2').hidden = true;
-    $('#d4').value = 60; perbaruiD4();
+    $('#d4').value = 60; perbaruiD4(false);
     $('#cek-setuju').checked = false; $('#btn-setuju').disabled = true;
     $$('.kosong').forEach(function (k) { k.classList.remove('kosong'); });
     $$('.galat').forEach(function (g) { g.classList.remove('tampil'); });
+  }
+  $('#btn-baru').addEventListener('click', function () {
+    simpanRekaman();
+    resetForm();
     // lokasi dipertahankan untuk mode petugas (satu sesi kegiatan)
     tampilkan(state.mode === 'petugas' ? 'persetujuan' : 'beranda');
   });

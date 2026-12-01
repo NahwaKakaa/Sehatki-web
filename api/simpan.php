@@ -55,6 +55,13 @@ function bersihkan(array $r): ?array
 
     $target = array_filter((array)($r['targetAktif'] ?? []), fn($x) => is_string($x) && preg_match('/^[a-z]{3,10}$/', $x));
     $v['target_aktif'] = implode(',', array_slice($target, 0, 10));
+    $coba = [];
+    foreach ((array)($r['coba'] ?? []) as $k => $x) {
+        if (preg_match('/^[a-z]{3,10}$/', (string)$k) && (is_int($x) || is_float($x) || is_bool($x))) $coba[$k] = $x;
+    }
+    $v['coba'] = mb_substr(json_encode(array_slice($coba, 0, 10, true)), 0, 255);
+    $tg = array_filter((array)($r['tantangan'] ?? []), fn($x) => is_string($x) && preg_match('/^[a-z]{3,10}$/', $x));
+    $v['tantangan'] = implode(',', array_slice(array_values($tg), 0, 5));
 
     $a = $t[0]; $zt = $t[count($t) - 1]; $zb = $b[count($b) - 1];
     // titik jantung terakhir yang ada (model berlaku 30–74 th)

@@ -69,4 +69,24 @@
       }
     });
   }
+  // Kebiasaan yang ingin diubah warga
+  var cI = document.getElementById('g-ingin');
+  if (cI && D.ingin && D.ingin.length) {
+    var urutI = D.ingin.slice().sort(function (a, b) { return (b.coba + b.tg) - (a.coba + a.tg); });
+    new Chart(cI, {
+      type: 'bar',
+      data: {
+        labels: urutI.map(function (k) { return k.nama; }),
+        datasets: [
+          { label: 'Diubah di coba-coba', backgroundColor: '#2563eb', data: urutI.map(function (k) { return k.coba; }), barPercentage: 0.85, categoryPercentage: 0.75 },
+          { label: 'Dipilih jadi tantangan 7 hari', backgroundColor: '#7c3aed', data: urutI.map(function (k) { return k.tg; }), barPercentage: 0.85, categoryPercentage: 0.75 }
+        ]
+      },
+      options: {
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+        scales: { x: { min: 0, max: 100, ticks: { callback: function (v) { return v + '%'; } } }, y: { grid: { display: false } } },
+        plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + c.parsed.x + '%'; } } } }
+      }
+    });
+  }
 })();
