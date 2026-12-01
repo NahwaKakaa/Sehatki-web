@@ -99,7 +99,7 @@ $qs = http_build_query(array_filter($f));
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-<header class="atas">
+<header class="atas motif">
   <div class="merek"><img src="../assets/img/ki-ikon.png" alt=""><div><strong>Sehatki'</strong> <span>Dashboard mahasiswa</span></div></div>
   <nav><a href="../" target="_blank" rel="noopener">Buka web warga</a> <a href="keluar.php">Keluar</a></nav>
 </header>
@@ -110,7 +110,8 @@ $qs = http_build_query(array_filter($f));
       <select name="lokasi">
         <option value="">Semua lokasi</option>
         <?php foreach ($lokasiSemua as $l): ?>
-          <option value="<?= e($l['lokasi']) ?>" <?= $f['lokasi'] === $l['lokasi'] ? 'selected' : '' ?>><?= e($l['lokasi'] !== '' ? $l['lokasi'] : '(tanpa lokasi)') ?> (<?= (int)$l['n'] ?>)</option>
+          <?php $nilai = $l['lokasi'] !== '' ? $l['lokasi'] : '__kosong__'; ?>
+          <option value="<?= e($nilai) ?>" <?= $f['lokasi'] === $nilai ? 'selected' : '' ?>><?= e($l['lokasi'] !== '' ? $l['lokasi'] : '(tanpa lokasi)') ?> (<?= (int)$l['n'] ?>)</option>
         <?php endforeach; ?>
       </select>
     </label>
@@ -126,10 +127,10 @@ $qs = http_build_query(array_filter($f));
   <?php else: ?>
 
   <section class="angka-ringkas">
-    <div class="kartu"><span>Responden</span><strong><?= $n ?></strong></div>
-    <div class="kartu"><span>Rata-rata usia</span><strong><?= $fmt($rata($usia)) ?> th</strong></div>
-    <div class="kartu"><span>Laki-laki / perempuan</span><strong><?= $persen($laki, $n) ?>% / <?= 100 - $persen($laki, $n) ?>%</strong></div>
-    <div class="kartu"><span>Didampingi petugas</span><strong><?= $persen($petugas, $n) ?>%</strong></div>
+    <div class="kartu"><svg class="ik" aria-hidden="true"><use href="../assets/img/ikon.svg#i-keluarga"/></svg><span>Responden</span><strong><?= $n ?></strong></div>
+    <div class="kartu"><svg class="ik" aria-hidden="true"><use href="../assets/img/ikon.svg#i-kalender"/></svg><span>Rata-rata usia</span><strong><?= $fmt($rata($usia)) ?> th</strong></div>
+    <div class="kartu"><svg class="ik" aria-hidden="true"><use href="../assets/img/ikon.svg#i-user"/></svg><span>Laki-laki / perempuan</span><strong><?= $persen($laki, $n) ?>% / <?= 100 - $persen($laki, $n) ?>%</strong></div>
+    <div class="kartu"><svg class="ik" aria-hidden="true"><use href="../assets/img/ikon.svg#i-perisai"/></svg><span>Didampingi petugas</span><strong><?= $persen($petugas, $n) ?>%</strong></div>
   </section>
 
   <section class="kartu">

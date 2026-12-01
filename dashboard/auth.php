@@ -69,7 +69,8 @@ function ambil_filter(): array
 function ambil_baris(array $f): array
 {
     $w = []; $p = [];
-    if ($f['lokasi'] !== '') { $w[] = 'lokasi = :lokasi'; $p['lokasi'] = $f['lokasi']; }
+    if ($f['lokasi'] === '__kosong__') { $w[] = "lokasi = ''"; }
+    elseif ($f['lokasi'] !== '') { $w[] = 'lokasi = :lokasi'; $p['lokasi'] = $f['lokasi']; }
     if ($f['dari'] !== '') { $w[] = 'waktu_isi >= :dari'; $p['dari'] = $f['dari'] . ' 00:00:00'; }
     if ($f['sampai'] !== '') { $w[] = 'waktu_isi <= :sampai'; $p['sampai'] = $f['sampai'] . ' 23:59:59'; }
     $sql = 'SELECT * FROM responden' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY waktu_isi DESC';

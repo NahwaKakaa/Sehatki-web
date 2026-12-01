@@ -48,3 +48,14 @@ body.login { display: grid; place-items: center; min-height: 100vh; }
 .kotak-login input { font: inherit; padding: 11px 12px; border: 1px solid var(--garis); border-radius: 8px; }
 .kotak-login button { width: 100%; font: inherit; font-weight: 700; padding: 12px; border: none; border-radius: 10px; background: var(--gradasi); color: #fff; cursor: pointer; }
 .kotak-login .galat { color: #b91c1c; background: #fee2e2; padding: 8px 10px; border-radius: 8px; }
+
+/* v3: ikon & motif */
+.motif { position: relative; overflow: hidden; }
+.motif::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-size: 28px 14px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 11 7 3l7 8 7-8 7 8' fill='none' stroke='%23ffffff' stroke-opacity='.13' stroke-width='2'/%3E%3C/svg%3E"); }
+.motif > * { position: relative; }
+.atas::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: #facc15; opacity: .9; }
+.angka-ringkas .kartu { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
+.angka-ringkas .ik { grid-row: 1 / 3; width: 44px; height: 44px; padding: 10px; border-radius: 14px; background: #ede9fe; color: #6d28d9;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.angka-ringkas .kartu:nth-child(odd) .ik { background: #dbeafe; color: #1d4ed8; }
