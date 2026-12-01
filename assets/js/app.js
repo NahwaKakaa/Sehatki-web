@@ -3,8 +3,8 @@
   'use strict';
 
   var APP = {
-    // Tahap 3: isi dengan alamat API (mis. 'api/simpan.php') supaya antrean terkirim ke server
-    apiUrl: null,
+    // Alamat API penyimpan data (tidak dipakai saat file dibuka langsung tanpa server)
+    apiUrl: /^https?:$/.test(location.protocol) ? 'api/simpan.php' : null,
     kunciAntrean: 'sehatki_antrean',
     warnaTetap: '#c2410c',
     warnaBaik: '#0f766e'
@@ -21,6 +21,7 @@
   function tampilkan(nama) {
     $$('.layar').forEach(function (l) { l.classList.toggle('aktif', l.dataset.layar === nama); });
     window.scrollTo(0, 0);
+    if (nama === 'beranda' || nama === 'persetujuan') perbaruiStatus();
   }
   $$('[data-ke]').forEach(function (b) { b.addEventListener('click', function () { tampilkan(b.dataset.ke); }); });
 
@@ -374,17 +375,32 @@
     tulisAntrean(a);
     kirimAntrean();
   }
+  var sedangKirim = false;
   function kirimAntrean() {
-    if (!APP.apiUrl || !navigator.onLine) return;
-    var belum = bacaAntrean().filter(function (r) { return !r.terkirim; });
+    perbaruiStatus();
+    if (!APP.apiUrl || !navigator.onLine || sedangKirim) return;
+    var belum = bacaAntrean().filter(function (r) { return !r.terkirim; }).slice(0, 100);
     if (!belum.length) return;
+    sedangKirim = true;
     fetch(APP.apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(belum) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function () {
-        var kode = belum.map(function (r) { return r.kode; });
-        tulisAntrean(bacaAntrean().map(function (r) { if (kode.indexOf(r.kode) !== -1) r.terkirim = true; return r; }));
+      .then(function (hasil) {
+        var kode = hasil.diterima || [];
+        var a = bacaAntrean().map(function (r) { if (kode.indexOf(r.kode) !== -1) r.terkirim = true; return r; });
+        // simpan paling banyak 300 data yang sudah terkirim di HP
+        var terkirim = a.filter(function (r) { return r.terkirim; });
+        if (terkirim.length > 300) { var buang = terkirim.slice(0, terkirim.length - 300).map(function (r) { return r.kode; }); a = a.filter(function (r) { return buang.indexOf(r.kode) === -1; }); }
+        tulisAntrean(a);
       })
-      .catch(function () { /* dicoba lagi saat online */ });
+      .catch(function () { /* dicoba lagi saat online */ })
+      .then(function () { sedangKirim = false; perbaruiStatus(); });
+  }
+  function perbaruiStatus() {
+    var el = $('#status-sinkron');
+    if (!el) return;
+    var belum = bacaAntrean().filter(function (r) { return !r.terkirim; }).length;
+    el.hidden = belum === 0;
+    el.textContent = belum + ' hasil belum terkirim ke server. Akan dikirim otomatis saat ada internet.';
   }
   window.addEventListener('online', kirimAntrean);
   kirimAntrean();

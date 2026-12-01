@@ -169,3 +169,4 @@ input[type="range"] { width: 100%; accent-color: var(--utama); height: 32px; }
   .dua-kolom { grid-template-columns: 1fr; }
   .judul-app { font-size: 2.2rem; }
 }
+.catatan.status { color: var(--kuning); font-weight: 600; }
