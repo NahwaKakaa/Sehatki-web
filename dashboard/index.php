@@ -124,7 +124,7 @@ $pil = fn(?string $t) => $t === null ? '–' : '<span class="pil pil-' . strtolo
 <body>
 <header class="atas">
   <div class="merek"><img src="../assets/img/ki-ikon.png" alt=""><div><strong>Ragaku</strong><span>Dashboard mahasiswa</span></div></div>
-  <nav><a href="../" target="_blank" rel="noopener">Buka web warga</a> <a href="keluar.php">Keluar</a></nav>
+  <nav><a href="../" target="_blank" rel="noopener">Buka web warga</a> <a href="password.php">Ubah password</a> <a href="keluar.php">Keluar</a></nav>
 </header>
 <main class="isi">
 

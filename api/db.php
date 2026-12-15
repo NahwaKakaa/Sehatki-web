@@ -79,6 +79,11 @@ function sehatki_siapkan_tabel(PDO $pdo): void
             ADD COLUMN mental_tetap DECIMAL(4,1) NULL DEFAULT NULL,
             ADD COLUMN mental_baik DECIMAL(4,1) NULL DEFAULT NULL");
     }
+    // Tabel pengaturan (mis. password admin yang diubah dari dashboard)
+    $pdo->exec("CREATE TABLE IF NOT EXISTS pengaturan (
+        kunci VARCHAR(40) PRIMARY KEY,
+        nilai TEXT NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
 /* Nama kebiasaan yang bisa diubah warga (coba-coba & tantangan) */

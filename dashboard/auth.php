@@ -27,13 +27,27 @@ function sudah_masuk(): bool
     return !empty($_SESSION['admin']) && ($_SESSION['aktif'] ?? 0) > time() - 4 * 3600;
 }
 
+function admin_pass_hash(): string
+{
+    try {
+        $st = sehatki_db()->prepare("SELECT nilai FROM pengaturan WHERE kunci = 'admin_pass_hash'");
+        $st->execute();
+        $v = $st->fetchColumn();
+        if (is_string($v) && $v !== '') return $v;
+    } catch (Throwable $e) {
+        // fallback ke config.php bila tabel belum siap
+    }
+    $c = sehatki_config();
+    return $c['admin_pass_hash'];
+}
+
 function coba_masuk(string $user, string $pass, string $csrf): ?string
 {
     if (!hash_equals(token_csrf(), $csrf)) return 'Sesi kedaluwarsa, coba lagi.';
     $gagal = $_SESSION['gagal'] ?? 0;
     if ($gagal >= 5 && ($_SESSION['gagal_waktu'] ?? 0) > time() - 300) return 'Terlalu banyak percobaan. Tunggu 5 menit.';
     $c = sehatki_config();
-    $ok = hash_equals($c['admin_user'], $user) && password_verify($pass, $c['admin_pass_hash']);
+    $ok = hash_equals($c['admin_user'], $user) && password_verify($pass, admin_pass_hash());
     if (!$ok) {
         sleep(1);
         $_SESSION['gagal'] = $gagal + 1;
@@ -44,6 +58,18 @@ function coba_masuk(string $user, string $pass, string $csrf): ?string
     $_SESSION['admin'] = true;
     $_SESSION['aktif'] = time();
     unset($_SESSION['gagal'], $_SESSION['gagal_waktu']);
+    return null;
+}
+
+function ubah_password_admin(string $lama, string $baru, string $konfirmasi, string $csrf): ?string
+{
+    if (!hash_equals(token_csrf(), $csrf)) return 'Sesi kedaluwarsa, silakan coba lagi.';
+    if (!password_verify($lama, admin_pass_hash())) return 'Password saat ini salah.';
+    if (strlen($baru) < 6) return 'Password baru minimal 6 karakter.';
+    if ($baru !== $konfirmasi) return 'Konfirmasi password baru tidak cocok.';
+    $hash = password_hash($baru, PASSWORD_DEFAULT);
+    $st = sehatki_db()->prepare("INSERT INTO pengaturan (kunci, nilai) VALUES ('admin_pass_hash', :v) ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)");
+    $st->execute(['v' => $hash]);
     return null;
 }
 
