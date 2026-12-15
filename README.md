@@ -1,8 +1,8 @@
-# Sehatki'
+# Ragaku
 
 > Cek kebiasaanta, lihat masa depanta
 
-Sehatki' adalah web simulasi dampak kebiasaan hidup terhadap risiko diabetes, penyakit jantung, darah tinggi, dan berat badan 10–20 tahun ke depan. Web ini dibuat untuk tugas mahasiswa kesehatan masyarakat dan dipakai langsung di masyarakat, baik diisi sendiri oleh warga maupun didampingi petugas.
+Ragaku adalah web simulasi dampak kebiasaan hidup terhadap risiko diabetes, penyakit jantung, darah tinggi, dan berat badan 10–20 tahun ke depan. Web ini dibuat untuk tugas mahasiswa kesehatan masyarakat dan dipakai langsung di masyarakat, baik diisi sendiri oleh warga maupun didampingi petugas.
 
 ## Struktur
 

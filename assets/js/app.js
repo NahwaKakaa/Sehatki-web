@@ -1,4 +1,4 @@
-/* Sehatki' — logika tampilan */
+/* Ragaku — logika tampilan */
 (function () {
   'use strict';
 
@@ -253,7 +253,7 @@
   };
   function renderKi(h) {
     var k = KI[tingkatKi(h)];
-    $('#ki-hasil').innerHTML = '<img src="' + gambarKi(k.img) + '" alt="Ki\', maskot Sehatki\'" width="112" height="112">' +
+    $('#ki-hasil').innerHTML = '<img src="' + gambarKi(k.img) + '" alt="Ki\', maskot Ragaku" width="112" height="112">' +
       '<div><div class="pesan-ki">' + k.pesan + '</div><div class="sub-ki">' + k.sub + '</div></div>';
   }
 
@@ -712,7 +712,7 @@
       var item = calon.filter(function (c) { return state.tantanganDipilih.indexOf(c.id) !== -1; });
       simpanRekaman();
       if (petugas) {
-        var teks = "Tantangan 7 hari dari Sehatki':\n" + item.map(function (c, i) { return (i + 1) + '. ' + c.label; }).join('\n') + '\n\nCentang setiap hari yang berhasil. Cek kebiasaanta, lihat masa depanta.';
+        var teks = "Tantangan 7 hari dari Ragaku:\n" + item.map(function (c, i) { return (i + 1) + '. ' + c.label; }).join('\n') + '\n\nCentang setiap hari yang berhasil. Cek kebiasaanta, lihat masa depanta.';
         window.open('https://wa.me/?text=' + encodeURIComponent(teks), '_blank', 'noopener');
         return;
       }
@@ -728,7 +728,7 @@
     sebagian: ['ki-jempol', 'Sedikit lagi untuk hari ini!', 'Tinggal beberapa lagi, kamu pasti bisa.'],
     selesaiHari: ['ki-rayakan', 'Tantangan hari ini selesai!', 'Sampai jumpa besok, ya.'],
     tamat: ['ki-rayakan', 'Kamu menuntaskan tantangan 7 hari!', 'Kebiasaan baru sudah mulai terbentuk. Pertahankan!'],
-    lewat: ['ki-jempol', 'Tantangan 7 hari sudah berakhir.', 'Isi ulang Sehatki\' untuk memulai tantangan baru.']
+    lewat: ['ki-jempol', 'Tantangan 7 hari sudah berakhir.', 'Isi ulang Ragaku untuk memulai tantangan baru.']
   };
   function renderTantangan() {
     var tg = bacaTg();
@@ -843,7 +843,7 @@
   function teksRingkas() {
     var h = state.hasil, a = h.tetap[h.tetap.length - 1], b = h.diperbaiki[h.diperbaiki.length - 1];
     var baris = [
-      "Hasil Sehatki' — perkiraan di usia " + a.usia + ':',
+      "Hasil Ragaku — perkiraan di usia " + a.usia + ':',
       '',
       '- Diabetes: ' + a.diabetes.persen + '% → ' + b.diabetes.persen + '% kalau kebiasaan diperbaiki'
     ];
@@ -879,7 +879,7 @@
     var g = x.createLinearGradient(0, 0, W, 300); g.addColorStop(0, '#2563eb'); g.addColorStop(1, '#7c3aed');
     x.fillStyle = g; x.fillRect(0, 0, W, 300);
     if (ki) x.drawImage(ki, W - 330, 20, 290, 290 * ki.height / ki.width);
-    x.fillStyle = '#fff'; x.font = '800 84px ' + f; x.fillText("Sehatki'", 70, 140);
+    x.fillStyle = '#fff'; x.font = '800 84px ' + f; x.fillText("Ragaku", 70, 140);
     x.font = '700 34px ' + f; x.fillText('Cek kebiasaanta, lihat masa depanta', 70, 200);
 
     x.fillStyle = '#0f172a'; x.font = '800 42px ' + f;
@@ -915,7 +915,7 @@
     x.fillText('Perkiraan edukatif, bukan diagnosis. Periksa rutin ke puskesmas/Posbindu.', 70, H - 60);
 
     var link = document.createElement('a');
-    link.download = 'hasil-sehatki-' + state.kode + '.png';
+    link.download = 'hasil-ragaku-' + state.kode + '.png';
     link.href = c.toDataURL('image/png');
     link.click();
   }

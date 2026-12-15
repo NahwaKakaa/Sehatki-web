@@ -4,7 +4,7 @@ require __DIR__ . '/auth.php';
 wajib_masuk();
 
 $baris = ambil_baris(ambil_filter());
-$nama = 'sehatki-responden-' . date('Ymd-Hi') . '.csv';
+$nama = 'ragaku-responden-' . date('Ymd-Hi') . '.csv';
 header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="' . $nama . '"');
 

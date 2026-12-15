@@ -1,5 +1,5 @@
 /*
- * Sehatki' — rumus skor risiko
+ * Ragaku — rumus skor risiko
  * --------------------------------------------------------------
  * Semua angka yang bisa diubah mahasiswa kesmas ada di objek KONFIG.
  * Bagian bertanda [CEK] masih nilai default dan menunggu konfirmasi.
