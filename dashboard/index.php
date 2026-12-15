@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (!sudah_masuk()) { ?>
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"><title>Masuk — Dashboard Ragaku</title><link rel="stylesheet" href="dashboard.css"></head>
+<meta name="robots" content="noindex"><link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"><title>Masuk — Dashboard Ragaku</title><link rel="stylesheet" href="dashboard.css?v=20261215b"></head>
 <body class="login"><form method="post" class="kotak-login">
   <img class="logo-ki" src="../assets/img/ki-menyapa.webp" alt="Ki', maskot Ragaku"><h1>Ragaku</h1><p>Dashboard mahasiswa</p>
   <?php if ($galat): ?><p class="galat"><?= e($galat) ?></p><?php endif; ?>
@@ -98,7 +98,7 @@ $qs = http_build_query(array_filter($f));
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
   <title>Dashboard Ragaku</title>
-  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard.css?v=20261215b">
 </head>
 <body>
 <header class="atas motif">
@@ -196,6 +196,6 @@ $qs = http_build_query(array_filter($f));
 </main>
 <script id="data-grafik" type="application/json"><?= json_encode($dataGrafik, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 <script src="../assets/vendor/chart.umd.min.js"></script>
-<script src="dashboard.js"></script>
+<script src="dashboard.js?v=20261215b"></script>
 </body>
 </html>
