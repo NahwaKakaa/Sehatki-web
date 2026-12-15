@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/auth.php';
 
 $galat = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (!sudah_masuk() && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $galat = coba_masuk((string)($_POST['user'] ?? ''), (string)($_POST['pass'] ?? ''), (string)($_POST['csrf'] ?? ''));
     if ($galat === null) { header('Location: ./'); exit; }
 }
@@ -24,6 +24,28 @@ if (!sudah_masuk()) { ?>
 
 $_SESSION['aktif'] = time();
 $f = ambil_filter();
+$qs = http_build_query(array_filter($f));
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $aksi = (string)($_POST['aksi'] ?? '');
+    if (hash_equals(token_csrf(), (string)($_POST['csrf'] ?? ''))) {
+        if ($aksi === 'hapus_satu') {
+            $kode = (string)($_POST['kode'] ?? '');
+            $jml = $kode !== '' ? hapus_responden($kode, $f) : 0;
+            $_SESSION['flash'] = $jml > 0 ? "Data responden $kode berhasil dihapus." : 'Data tidak ditemukan.';
+        } elseif ($aksi === 'hapus_semua') {
+            $jml = hapus_responden(null, $f);
+            $_SESSION['flash'] = "$jml data responden berhasil dihapus.";
+        }
+    } else {
+        $_SESSION['flash'] = 'Sesi kedaluwarsa, silakan coba lagi.';
+    }
+    header('Location: ./' . ($qs ? '?' . $qs : ''));
+    exit;
+}
+
+$flash = $_SESSION['flash'] ?? null;
+unset($_SESSION['flash']);
 $baris = ambil_baris($f);
 $lokasiSemua = sehatki_db()->query("SELECT lokasi, COUNT(*) n FROM responden GROUP BY lokasi ORDER BY lokasi")->fetchAll();
 $n = count($baris);
@@ -89,7 +111,6 @@ $dataGrafik = [
 ];
 $fmt = fn($x, $d = 1) => $x === null ? '–' : number_format($x, $d, ',', '.');
 $pil = fn(?string $t) => $t === null ? '–' : '<span class="pil pil-' . strtolower($t) . '">' . e($t) . '</span>';
-$qs = http_build_query(array_filter($f));
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -98,7 +119,7 @@ $qs = http_build_query(array_filter($f));
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
   <title>Dashboard Ragaku</title>
-  <link rel="stylesheet" href="dashboard.css?v=20261215c">
+  <link rel="stylesheet" href="dashboard.css?v=20261215d">
 </head>
 <body>
 <header class="atas">
@@ -123,6 +144,10 @@ $qs = http_build_query(array_filter($f));
     <a class="tombol-sek" href="./">Reset</a>
     <a class="tombol-utama" href="ekspor.php<?= $qs ? '?' . e($qs) : '' ?>">Ekspor Excel (CSV)</a>
   </form>
+
+  <?php if ($flash): ?>
+    <div class="flash"><?= e($flash) ?></div>
+  <?php endif; ?>
 
   <?php if ($n === 0): ?>
     <div class="kartu kosong">Belum ada data responden<?= $qs ? ' untuk filter ini' : '' ?>.</div>
@@ -177,10 +202,20 @@ $qs = http_build_query(array_filter($f));
   </div>
 
   <section class="kartu">
-    <h2>20 responden terbaru</h2>
+    <div class="kepala-tabel">
+      <div>
+        <h2>20 responden terbaru</h2>
+        <p class="ket" style="margin-bottom:0">Menampilkan maksimal 20 dari <?= $n ?> data<?= $qs ? ' sesuai filter' : '' ?>.</p>
+      </div>
+      <form method="post" onsubmit="return confirm('Yakin ingin menghapus <?= $qs ? $n . ' data sesuai filter ini' : 'SEMUA ' . $n . ' data responden' ?>? Tindakan ini tidak bisa dibatalkan.')">
+        <input type="hidden" name="csrf" value="<?= e(token_csrf()) ?>">
+        <input type="hidden" name="aksi" value="hapus_semua">
+        <button type="submit" class="tombol-hapus-semua"><?= $qs ? 'Hapus data terfilter (' . $n . ')' : 'Hapus semua data (' . $n . ')' ?></button>
+      </form>
+    </div>
     <div class="gulir">
     <table class="tabel">
-      <thead><tr><th>Kode</th><th>Waktu</th><th>Lokasi</th><th class="kanan">Usia</th><th>JK</th><th class="kanan">IMT</th><th>Diabetes</th><th>Jantung</th><th>Darah tinggi</th><th>Mental</th></tr></thead>
+      <thead><tr><th>Kode</th><th>Waktu</th><th>Lokasi</th><th class="kanan">Usia</th><th>JK</th><th class="kanan">IMT</th><th>Diabetes</th><th>Jantung</th><th>Darah tinggi</th><th>Mental</th><th class="kanan">Aksi</th></tr></thead>
       <tbody>
       <?php foreach (array_slice($baris, 0, 20) as $r): ?>
         <tr>
@@ -190,6 +225,14 @@ $qs = http_build_query(array_filter($f));
           <td><?= $pil($r['jantung_kini'] === null ? null : tingkat_jantung((float)$r['jantung_kini'])) ?></td>
           <td><?= $pil(tingkat_ht($r['ht_kini'] === null ? null : (int)$r['ht_kini'], $r['c1'])) ?></td>
           <td><?= $pil($r['mental_kini'] === null ? null : tingkat_mental((float)$r['mental_kini'])) ?></td>
+          <td class="kanan">
+            <form method="post" style="display:inline" onsubmit="return confirm('Hapus data <?= e($r['kode']) ?>?')">
+              <input type="hidden" name="csrf" value="<?= e(token_csrf()) ?>">
+              <input type="hidden" name="aksi" value="hapus_satu">
+              <input type="hidden" name="kode" value="<?= e($r['kode']) ?>">
+              <button type="submit" class="tombol-hapus">Hapus</button>
+            </form>
+          </td>
         </tr>
       <?php endforeach; ?>
       </tbody>

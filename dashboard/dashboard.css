@@ -120,6 +120,25 @@ h2 { font-size: 1.05rem; font-weight: 800; margin: 0 0 4px; letter-spacing: -.01
 .pil-tinggi { background: var(--merah-bg); color: var(--merah); }
 .pil-terdiagnosis { background: var(--abu-bg); color: var(--abu); }
 
+/* Hapus & Flash */
+.flash {
+  background: var(--hijau-bg); color: var(--hijau); border: 1px solid #a7f3d0;
+  border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-weight: 700; font-size: .88rem;
+}
+.kepala-tabel { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+.tombol-hapus, .tombol-hapus-semua {
+  font: inherit; font-weight: 700; cursor: pointer; border-radius: 8px; transition: background .15s, transform .1s;
+}
+.tombol-hapus {
+  font-size: .78rem; padding: 4px 10px; background: #fff1f2; color: var(--merah); border: 1px solid #fecdd3;
+}
+.tombol-hapus:hover { background: #ffe4e6; }
+.tombol-hapus-semua {
+  font-size: .82rem; padding: 8px 14px; background: #fff1f2; color: var(--merah); border: 1px solid #fecdd3;
+}
+.tombol-hapus-semua:hover { background: #ffe4e6; }
+.tombol-hapus:active, .tombol-hapus-semua:active { transform: scale(.97); }
+
 /* Login */
 body.login {
   display: grid; place-items: center; min-height: 100vh; padding: 16px;

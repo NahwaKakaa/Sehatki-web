@@ -66,15 +66,34 @@ function ambil_filter(): array
     return $f;
 }
 
-function ambil_baris(array $f): array
+function kondisi_filter(array $f): array
 {
     $w = []; $p = [];
     if ($f['lokasi'] === '__kosong__') { $w[] = "lokasi = ''"; }
     elseif ($f['lokasi'] !== '') { $w[] = 'lokasi = :lokasi'; $p['lokasi'] = $f['lokasi']; }
     if ($f['dari'] !== '') { $w[] = 'waktu_isi >= :dari'; $p['dari'] = $f['dari'] . ' 00:00:00'; }
     if ($f['sampai'] !== '') { $w[] = 'waktu_isi <= :sampai'; $p['sampai'] = $f['sampai'] . ' 23:59:59'; }
-    $sql = 'SELECT * FROM responden' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY waktu_isi DESC';
-    $st = sehatki_db()->prepare($sql);
+    return [$w ? ' WHERE ' . implode(' AND ', $w) : '', $p];
+}
+
+function ambil_baris(array $f): array
+{
+    [$where, $p] = kondisi_filter($f);
+    $st = sehatki_db()->prepare('SELECT * FROM responden' . $where . ' ORDER BY waktu_isi DESC');
     $st->execute($p);
     return $st->fetchAll();
+}
+
+function hapus_responden(?string $kode, array $f): int
+{
+    $db = sehatki_db();
+    if ($kode !== null) {
+        $st = $db->prepare('DELETE FROM responden WHERE kode = :kode');
+        $st->execute(['kode' => $kode]);
+        return $st->rowCount();
+    }
+    [$where, $p] = kondisi_filter($f);
+    $st = $db->prepare('DELETE FROM responden' . $where);
+    $st->execute($p);
+    return $st->rowCount();
 }
