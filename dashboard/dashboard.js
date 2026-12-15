@@ -7,7 +7,7 @@
   Chart.defaults.color = '#3d4744';
 
   // Tingkat risiko: batang bertumpuk 100% per penyakit
-  var warnaTingkat = { Rendah: '#15803d', Sedang: '#ca8a04', Tinggi: '#b91c1c', Terdiagnosis: '#57534e' };
+  var warnaTingkat = { Rendah: '#10b981', Sedang: '#f59e0b', Tinggi: '#f43f5e', Terdiagnosis: '#64748b' };
   var cT = document.getElementById('g-tingkat');
   if (cT) {
     var urut = D.urutTingkat.filter(function (t) { return D.tingkat.some(function (p) { return p.nilai[t] > 0; }); });
@@ -50,7 +50,7 @@
   // Kebiasaan berisiko: batang horizontal, dua kelompok usia
   var cK = document.getElementById('g-kebiasaan');
   if (cK) {
-    var warnaKel = ['#2563eb', '#7c3aed'];
+    var warnaKel = ['#0f766e', '#0284c7'];
     new Chart(cK, {
       type: 'bar',
       data: {
@@ -78,8 +78,8 @@
       data: {
         labels: urutI.map(function (k) { return k.nama; }),
         datasets: [
-          { label: 'Diubah di coba-coba', backgroundColor: '#2563eb', data: urutI.map(function (k) { return k.coba; }), barPercentage: 0.85, categoryPercentage: 0.75 },
-          { label: 'Dipilih jadi tantangan 7 hari', backgroundColor: '#7c3aed', data: urutI.map(function (k) { return k.tg; }), barPercentage: 0.85, categoryPercentage: 0.75 }
+          { label: 'Diubah di coba-coba', backgroundColor: '#0f766e', data: urutI.map(function (k) { return k.coba; }), barPercentage: 0.85, categoryPercentage: 0.75 },
+          { label: 'Dipilih jadi tantangan 7 hari', backgroundColor: '#0284c7', data: urutI.map(function (k) { return k.tg; }), barPercentage: 0.85, categoryPercentage: 0.75 }
         ]
       },
       options: {

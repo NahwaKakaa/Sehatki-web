@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 if (!sudah_masuk()) { ?>
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"><title>Masuk — Dashboard Ragaku</title><link rel="stylesheet" href="dashboard.css?v=20261215b"></head>
+<meta name="robots" content="noindex"><link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"><title>Masuk — Dashboard Ragaku</title><link rel="stylesheet" href="dashboard.css?v=20261215c"></head>
 <body class="login"><form method="post" class="kotak-login">
   <img class="logo-ki" src="../assets/img/ki-menyapa.webp" alt="Ki', maskot Ragaku"><h1>Ragaku</h1><p>Dashboard mahasiswa</p>
   <?php if ($galat): ?><p class="galat"><?= e($galat) ?></p><?php endif; ?>
@@ -98,11 +98,11 @@ $qs = http_build_query(array_filter($f));
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" href="../assets/img/ki-ikon.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap">
   <title>Dashboard Ragaku</title>
-  <link rel="stylesheet" href="dashboard.css?v=20261215b">
+  <link rel="stylesheet" href="dashboard.css?v=20261215c">
 </head>
 <body>
-<header class="atas motif">
-  <div class="merek"><img src="../assets/img/ki-ikon.png" alt=""><div><strong>Ragaku</strong> <span>Dashboard mahasiswa</span></div></div>
+<header class="atas">
+  <div class="merek"><img src="../assets/img/ki-ikon.png" alt=""><div><strong>Ragaku</strong><span>Dashboard mahasiswa</span></div></div>
   <nav><a href="../" target="_blank" rel="noopener">Buka web warga</a> <a href="keluar.php">Keluar</a></nav>
 </header>
 <main class="isi">
@@ -135,42 +135,46 @@ $qs = http_build_query(array_filter($f));
     <div class="kartu"><svg class="ik" aria-hidden="true"><use href="../assets/img/ikon.svg#i-perisai"/></svg><span>Didampingi petugas</span><strong><?= $persen($petugas, $n) ?>%</strong></div>
   </section>
 
-  <section class="kartu">
-    <h2>Tingkat risiko saat ini</h2>
-    <p class="ket">Persentase responden per tingkat. Risiko jantung hanya dihitung untuk usia 30+ (n=<?= $nJantung ?>).</p>
-    <div class="kanvas" style="height:270px"><canvas id="g-tingkat" role="img" aria-label="Sebaran tingkat risiko per penyakit"></canvas></div>
-  </section>
+  <div class="grid-2">
+    <section class="kartu">
+      <h2>Tingkat risiko saat ini</h2>
+      <p class="ket">Persentase responden per tingkat. Jantung usia 30+ (n=<?= $nJantung ?>).</p>
+      <div class="kanvas" style="height:260px"><canvas id="g-tingkat" role="img" aria-label="Sebaran tingkat risiko per penyakit"></canvas></div>
+    </section>
 
-  <section class="kartu">
-    <h2>Kebiasaan yang perlu diperbaiki</h2>
-    <p class="ket">Persentase responden per kelompok usia. Angka di label = semua responden.</p>
-    <div class="kanvas" style="height:<?= 60 + 46 * count($dataGrafik['kebiasaan']) ?>px"><canvas id="g-kebiasaan" role="img" aria-label="Persentase kebiasaan berisiko per kelompok usia"></canvas></div>
-  </section>
+    <section class="kartu">
+      <h2>Rata-rata proyeksi: tetap vs diperbaiki</h2>
+      <p class="ket">Di usia proyeksi terakhir (+20 tahun; jantung maks. usia 74).</p>
+      <table class="tabel">
+        <thead><tr><th>Ukuran</th><th class="kanan">Tetap</th><th class="kanan">Diperbaiki</th><th class="kanan">Selisih</th></tr></thead>
+        <tbody>
+          <?php foreach ([
+              ['Risiko diabetes (%)', 'diab', 1], ['Risiko penyakit jantung (%)', 'jantung', 1],
+              ['Skor darah tinggi (0–15)', 'ht', 1], ['Skor kesehatan mental (0–12)', 'mental', 1], ['IMT (kg/m²)', 'imt', 1]] as [$label, $k, $d]):
+              $t = $rata($proy[$k . '_tetap']); $b = $rata($proy[$k . '_baik']); ?>
+            <tr><td><?= $label ?></td><td class="kanan"><?= $fmt($t, $d) ?></td><td class="kanan"><?= $fmt($b, $d) ?></td>
+                <td class="kanan turun"><?= $t === null ? '–' : '−' . $fmt($t - $b, $d) ?></td></tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </section>
+  </div>
 
-  <?php if ($dataGrafik['ingin']): ?>
-  <section class="kartu">
-    <h2>Kebiasaan yang paling ingin diubah warga</h2>
-    <p class="ket">Persentase responden yang mengubah kebiasaan itu di mode coba-coba, dan yang memilihnya sebagai tantangan 7 hari.</p>
-    <div class="kanvas" style="height:<?= 60 + 46 * count($dataGrafik['ingin']) ?>px"><canvas id="g-ingin" role="img" aria-label="Kebiasaan yang paling ingin diubah warga"></canvas></div>
-  </section>
-  <?php endif; ?>
+  <div class="grid-2">
+    <section class="kartu">
+      <h2>Kebiasaan yang perlu diperbaiki</h2>
+      <p class="ket">Persentase responden per kelompok usia.</p>
+      <div class="kanvas" style="height:<?= 60 + 42 * count($dataGrafik['kebiasaan']) ?>px"><canvas id="g-kebiasaan" role="img" aria-label="Persentase kebiasaan berisiko per kelompok usia"></canvas></div>
+    </section>
 
-  <section class="kartu">
-    <h2>Rata-rata proyeksi: kebiasaan tetap vs diperbaiki</h2>
-    <p class="ket">Di usia proyeksi terakhir (sekarang + 20 tahun; jantung di titik terakhir yang valid sampai usia 74).</p>
-    <table class="tabel">
-      <thead><tr><th>Ukuran</th><th class="kanan">Tetap</th><th class="kanan">Diperbaiki</th><th class="kanan">Selisih</th></tr></thead>
-      <tbody>
-        <?php foreach ([
-            ['Risiko diabetes (%)', 'diab', 1], ['Risiko penyakit jantung (%)', 'jantung', 1],
-            ['Skor darah tinggi (0–15)', 'ht', 1], ['Skor kesehatan mental (0–12)', 'mental', 1], ['IMT (kg/m²)', 'imt', 1]] as [$label, $k, $d]):
-            $t = $rata($proy[$k . '_tetap']); $b = $rata($proy[$k . '_baik']); ?>
-          <tr><td><?= $label ?></td><td class="kanan"><?= $fmt($t, $d) ?></td><td class="kanan"><?= $fmt($b, $d) ?></td>
-              <td class="kanan turun"><?= $t === null ? '–' : '−' . $fmt($t - $b, $d) ?></td></tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </section>
+    <?php if ($dataGrafik['ingin']): ?>
+    <section class="kartu">
+      <h2>Kebiasaan yang ingin diubah warga</h2>
+      <p class="ket">Persentase responden di mode coba-coba dan tantangan 7 hari.</p>
+      <div class="kanvas" style="height:<?= 60 + 42 * count($dataGrafik['ingin']) ?>px"><canvas id="g-ingin" role="img" aria-label="Kebiasaan yang paling ingin diubah warga"></canvas></div>
+    </section>
+    <?php endif; ?>
+  </div>
 
   <section class="kartu">
     <h2>20 responden terbaru</h2>
@@ -196,6 +200,6 @@ $qs = http_build_query(array_filter($f));
 </main>
 <script id="data-grafik" type="application/json"><?= json_encode($dataGrafik, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
 <script src="../assets/vendor/chart.umd.min.js"></script>
-<script src="dashboard.js?v=20261215b"></script>
+<script src="dashboard.js?v=20261215c"></script>
 </body>
 </html>
