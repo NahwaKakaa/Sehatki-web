@@ -3,7 +3,7 @@
   var el = document.getElementById('data-grafik');
   if (!el || !window.Chart) return;
   var D = JSON.parse(el.textContent);
-  Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  Chart.defaults.font.family = '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   Chart.defaults.color = '#3d4744';
 
   // Tingkat risiko: batang bertumpuk 100% per penyakit

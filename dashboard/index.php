@@ -88,6 +88,7 @@ $dataGrafik = [
     'kelompok' => array_map(fn($kn) => $kn . ' (n=' . $nKel[$kn] . ')', array_keys($kelompok)),
 ];
 $fmt = fn($x, $d = 1) => $x === null ? '–' : number_format($x, $d, ',', '.');
+$pil = fn(?string $t) => $t === null ? '–' : '<span class="pil pil-' . strtolower($t) . '">' . e($t) . '</span>';
 $qs = http_build_query(array_filter($f));
 ?>
 <!DOCTYPE html>
@@ -181,10 +182,10 @@ $qs = http_build_query(array_filter($f));
         <tr>
           <td><?= e($r['kode']) ?></td><td><?= e(date('d/m H:i', strtotime($r['waktu_isi']))) ?></td><td><?= e($r['lokasi']) ?></td>
           <td class="kanan"><?= (int)$r['usia'] ?></td><td><?= e($r['jk']) ?></td><td class="kanan"><?= $fmt((float)$r['imt_kini']) ?></td>
-          <td><?= tingkat_diabetes((float)$r['diab_kini']) ?></td>
-          <td><?= $r['jantung_kini'] === null ? '–' : tingkat_jantung((float)$r['jantung_kini']) ?></td>
-          <td><?= tingkat_ht($r['ht_kini'] === null ? null : (int)$r['ht_kini'], $r['c1']) ?></td>
-          <td><?= $r['mental_kini'] === null ? '–' : tingkat_mental((float)$r['mental_kini']) ?></td>
+          <td><?= $pil(tingkat_diabetes((float)$r['diab_kini'])) ?></td>
+          <td><?= $pil($r['jantung_kini'] === null ? null : tingkat_jantung((float)$r['jantung_kini'])) ?></td>
+          <td><?= $pil(tingkat_ht($r['ht_kini'] === null ? null : (int)$r['ht_kini'], $r['c1'])) ?></td>
+          <td><?= $pil($r['mental_kini'] === null ? null : tingkat_mental((float)$r['mental_kini'])) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
