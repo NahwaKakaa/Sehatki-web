@@ -68,6 +68,17 @@ function sehatki_siapkan_tabel(PDO $pdo): void
     if (!$pdo->query("SHOW COLUMNS FROM responden LIKE 'coba'")->fetch()) {
         $pdo->exec("ALTER TABLE responden ADD COLUMN coba VARCHAR(255) NOT NULL DEFAULT '', ADD COLUMN tantangan VARCHAR(120) NOT NULL DEFAULT ''");
     }
+    // Migrasi: kolom kesehatan mental PHQ-4
+    if (!$pdo->query("SHOW COLUMNS FROM responden LIKE 'mental_kini'")->fetch()) {
+        $pdo->exec("ALTER TABLE responden
+            ADD COLUMN m1 TINYINT UNSIGNED NULL DEFAULT NULL,
+            ADD COLUMN m2 TINYINT UNSIGNED NULL DEFAULT NULL,
+            ADD COLUMN m3 TINYINT UNSIGNED NULL DEFAULT NULL,
+            ADD COLUMN m4 TINYINT UNSIGNED NULL DEFAULT NULL,
+            ADD COLUMN mental_kini DECIMAL(4,1) NULL DEFAULT NULL,
+            ADD COLUMN mental_tetap DECIMAL(4,1) NULL DEFAULT NULL,
+            ADD COLUMN mental_baik DECIMAL(4,1) NULL DEFAULT NULL");
+    }
 }
 
 /* Nama kebiasaan yang bisa diubah warga (coba-coba & tantangan) */
@@ -80,4 +91,5 @@ const NAMA_UBAH = [
 function tingkat_diabetes(float $p): string { return $p <= 4 ? 'Rendah' : ($p <= 17 ? 'Sedang' : 'Tinggi'); }
 function tingkat_jantung(?float $p): ?string { return $p === null ? null : ($p < 10 ? 'Rendah' : ($p <= 20 ? 'Sedang' : 'Tinggi')); }
 function tingkat_ht(?int $s, string $c1): string { if ($c1 === 'ya') return 'Terdiagnosis'; return $s <= 3 ? 'Rendah' : ($s <= 6 ? 'Sedang' : 'Tinggi'); }
+function tingkat_mental(?float $s): ?string { return $s === null ? null : ($s <= 2.49 ? 'Rendah' : ($s <= 5.49 ? 'Sedang' : 'Tinggi')); }
 function tingkat_imt(float $i): string { return $i > 27 ? 'Tinggi' : (($i > 25 || $i < 18.5) ? 'Sedang' : 'Rendah'); }

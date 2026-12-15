@@ -46,6 +46,29 @@
       ]
     },
 
+    // [CEK] Skor kesehatan mental PHQ-4 (0–12) + proyeksi kebiasaan
+    mental: {
+      kategori: [
+        { maks: 2.49, nama: 'Normal', warna: 'hijau' },
+        { maks: 5.49, nama: 'Ringan', warna: 'kuning' },
+        { maks: 8.49, nama: 'Sedang', warna: 'oranye' },
+        { maks: 99, nama: 'Berat', warna: 'merah' }
+      ],
+      tidurKurang5: 0.25,
+      tidurKurang6: 0.12,
+      tidurCukup: -0.15,
+      tidurLebih: -0.05,
+      olahragaKurang: 0.15,
+      olahragaCukup: -0.12,
+      olahragaBanyak: -0.22,
+      aktifHarian: -0.05,
+      tidakAktifHarian: 0.08,
+      rokok: 0.15,
+      tanpaSayur: 0.05,
+      sayurCukup: -0.05,
+      manisTinggi: 0.05
+    },
+
     // [CEK] Perubahan berat badan per tahun (kg)
     berat: {
       dasar: 0.5, dasarUsia55: 0,
@@ -157,6 +180,36 @@
     return { terdiagnosis: false, skor: p, kategori: kat.nama, warna: kat.warna };
   }
 
+  /* ---------- Kesehatan Mental: PHQ-4 + proyeksi kebiasaan ---------- */
+  function mentalSkorAwal(j) {
+    return (j.m1 || 0) + (j.m2 || 0) + (j.m3 || 0) + (j.m4 || 0);
+  }
+
+  function perubahanMental(j) {
+    var m = KONFIG.mental, d = 0;
+    if (j.d3 === '<5') d += m.tidurKurang5;
+    else if (j.d3 === '5-6') d += m.tidurKurang6;
+    else if (j.d3 === '7-8') d += m.tidurCukup;
+    else d += m.tidurLebih;
+
+    if (j.d4 < 150) d += m.olahragaKurang;
+    else if (j.d4 >= 300) d += m.olahragaBanyak;
+    else d += m.olahragaCukup;
+
+    d += j.d5 ? m.aktifHarian : m.tidakAktifHarian;
+    if (j.d1 === 'ya') d += m.rokok;
+    if (j.d7 === '0') d += m.tanpaSayur;
+    else if (j.d7 === '3-4' || j.d7 === '5+') d += m.sayurCukup;
+    if (j.d8 >= 2) d += m.manisTinggi;
+    return d;
+  }
+
+  function mentalDariSkor(skor) {
+    var s = Math.max(0, Math.min(12, Math.round(skor * 10) / 10));
+    var kat = kategoriDari(KONFIG.mental.kategori, s);
+    return { skor: s, kategori: kat.nama, warna: kat.warna };
+  }
+
   /* ---------- Obesitas: perubahan berat per tahun ---------- */
   function perubahanBerat(j, usia) {
     var b = KONFIG.berat, d = usia < 55 ? b.dasar : b.dasarUsia55;
@@ -238,7 +291,8 @@
   /* ---------- Proyeksi satu skenario ---------- */
   function proyeksi(j) {
     var b = KONFIG.berat, maksTahun = KONFIG.tahunMaks;
-    var bb = j.bb, titik = [];
+    var bb = j.bb, skorM = mentalSkorAwal(j), titik = [];
+    var dM = perubahanMental(j);
     for (var t = 0; t <= maksTahun; t++) {
       {
         var usia = j.usia + t;
@@ -252,16 +306,18 @@
           kategoriImt: katImt.nama, warnaImt: katImt.warna,
           diabetes: findrisc(j, usia, imt, lp),
           jantung: framingham(j, usia, imt),
-          hipertensi: hipertensi(j, usia, imt)
+          hipertensi: hipertensi(j, usia, imt),
+          mental: mentalDariSkor(skorM)
         });
       }
-      // berat untuk tahun berikutnya
+      // berat dan skor mental untuk tahun berikutnya
       var imtKini = hitungImt(bb, j.tb);
       var d;
       if (j._turunkanBerat && imtKini > b.imtTargetTurun) d = b.turunJikaGemuk;
       else if (j._turunkanBerat) d = Math.min(0, perubahanBerat(j, j.usia + t));
       else d = perubahanBerat(j, j.usia + t);
       bb += d;
+      skorM = Math.max(0, Math.min(12, skorM + dM));
     }
     return titik;
   }
@@ -270,7 +326,7 @@
   function bebanAkhir(titik) {
     var a = titik[titik.length - 1];
     return a.diabetes.persen + (a.jantung ? a.jantung.persen : 0) +
-      (a.hipertensi.skor || 0) * 2 + Math.max(0, a.imt - 23) * 2;
+      (a.hipertensi.skor || 0) * 2 + (a.mental ? a.mental.skor * 2 : 0) + Math.max(0, a.imt - 23) * 2;
   }
 
   /* ---------- Hitung semuanya ---------- */
@@ -302,7 +358,8 @@
   var api = {
     KONFIG: KONFIG, TARGET: TARGET, SKALA: SKALA, hitung: hitung,
     ubahAwal: ubahAwal, ubahTarget: ubahTarget, daftarUbah: daftarUbah,
-    hitungImt: hitungImt, findrisc: findrisc, framingham: framingham, hipertensi: hipertensi
+    hitungImt: hitungImt, findrisc: findrisc, framingham: framingham, hipertensi: hipertensi,
+    mentalSkorAwal: mentalSkorAwal, mentalDariSkor: mentalDariSkor
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SkorSehatki = api;

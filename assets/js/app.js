@@ -62,6 +62,10 @@
     c3: { ya: [C, 'Gula darah perlu dipantau rutin.'], tidak: [J, 'Mantap!'], belum: [J, 'Cek gula darah juga bisa di Posbindu.'] },
     c4: { tidak: [J, 'Oke!'], jauh: [J, 'Dicatat, kita lebih waspada.'], dekat: [C, 'Riwayat keluarga bikin kita perlu lebih waspada.'] },
     c5: { ya: [C, 'Jaga garam dan cek tensi rutin, nah.'], tidak: [J, 'Oke!'], tidaktahu: [J, 'Tidak apa-apa.'] },
+    m1: { '0': [J, 'Syukurlah, tetap jaga pikiran tenang.'], '1': [J, 'Wajar kok sesekali merasa cemas.'], '2': [C, 'Jangan dipendam sendiri, cerita ke orang terdekat ya.'], '3': [C, 'Terima kasih sudah jujur. Kamu tidak sendirian.'] },
+    m2: { '0': [J, 'Bagus, rasa khawatir masih terkendali.'], '1': [J, 'Coba luangkan waktu istirahat sejenak.'], '2': [C, 'Tarik napas pelan, dan jangan ragu mencari dukungan.'], '3': [C, 'Beban pikiranmu cukup berat, yuk cari teman bicara atau konseling.'] },
+    m3: { '0': [R, 'Senang mendengarnya!'], '1': [J, 'Perasaan naik-turun itu manusiawi.'], '2': [C, 'Jaga tidur dan aktivitas fisik, ya.'], '3': [C, 'Kamu berharga. Pertimbangkan konsultasi ke puskesmas atau layanan konseling.'] },
+    m4: { '0': [R, 'Semangatmu masih terjaga, mantap!'], '1': [J, 'Istirahat cukup bisa bantu mengembalikan semangat.'], '2': [C, 'Coba mulai dari aktivitas ringan yang kamu suka.'], '3': [C, 'Terima kasih sudah berbagi. Jangan ragu minta bantuan tenaga kesehatan.'] },
     d1: { tidak: [R, 'Hebat, bebas rokok!'], berhenti: [R, 'Keren, sudah berhenti!'], ya: [C, 'Rokok bikin jantung kerja lebih keras.'] },
     d3: { '<5': [C, 'Kurang tidur bisa menaikkan tekanan darah.'], '5-6': [C, 'Coba tambah sedikit jam tidurnya.'], '7-8': [J, 'Tidur cukup, mantap!'], '>8': [J, 'Tidurnya cukup panjang.'] },
     d5: { ya: [R, 'Aktif tiap hari, keren!'], tidak: [C, 'Jalan kaki 30 menit sehari sudah cukup.'] },
@@ -201,7 +205,7 @@
       ok = wajibPilih('jk') && ok;
       return ok;
     },
-    riwayat: function () { return ['c1', 'c2', 'c3', 'c4', 'c5'].map(wajibPilih).every(Boolean); },
+    riwayat: function () { return ['c1', 'c2', 'c3', 'c4', 'c5', 'm1', 'm2', 'm3', 'm4'].map(wajibPilih).every(Boolean); },
     kebiasaan: function () { return ['d1', 'd3', 'd5', 'd6', 'd7', 'd8', 'd9'].map(wajibPilih).every(Boolean); }
   };
   var berikut = { profil: 'riwayat', riwayat: 'kebiasaan', kebiasaan: 'hasil' };
@@ -221,6 +225,7 @@
       usia: +$('#usia').value, jk: p.jk, bb: +$('#bb').value, tb: +$('#tb').value,
       lp: ($('#lp-tidak-tahu').checked || lp === '') ? null : +lp,
       c1: p.c1, c2: p.c2 === 'ya', c3: p.c3, c4: p.c4, c5: p.c5,
+      m1: +p.m1, m2: +p.m2, m3: +p.m3, m4: +p.m4,
       d1: p.d1, d2: p.d1 === 'ya' ? +$('#d2').value : 0, d3: p.d3, d4: +$('#d4').value,
       d5: p.d5 === 'ya', d6: p.d6 === 'ya', d7: p.d7, d8: +p.d8, d9: p.d9
     };
@@ -241,6 +246,7 @@
     var w = [t.diabetes.warna, t.warnaImt];
     if (t.jantung) w.push(t.jantung.warna);
     if (!t.hipertensi.terdiagnosis) w.push(t.hipertensi.warna);
+    if (t.mental) w.push(t.mental.warna);
     if (w.indexOf('merah') !== -1 || w.indexOf('oranye') !== -1) return 'tinggi';
     if (w.indexOf('kuning') !== -1) return 'sedang';
     return 'rendah';
@@ -330,6 +336,8 @@
       batas: function (h) { var m = 0; h.tetap.concat(h.diperbaiki).forEach(function (t) { if (t.jantung) m = Math.max(m, t.jantung.persen); }); return { min: 0, max: Math.max(10, Math.ceil(m / 5) * 5 + 5) }; } },
     { id: 'hipertensi', ikon: 'pengukur', warna: 'oranye', judul: 'Darah tinggi', satuan: ' poin', judulY: 'Skor (0–15)', fmt: function (v) { return String(v); }, nilai: function (t) { return t.hipertensi.skor; },
       batas: function () { return { min: 0, max: 15 }; } },
+    { id: 'mental', ikon: 'mental', warna: 'hijau', judul: 'Kesehatan mental', satuan: ' poin', judulY: 'Skor PHQ-4 (0–12)', fmt: function (v) { return angka(v); }, nilai: function (t) { return t.mental.skor; },
+      batas: function () { return { min: 0, max: 12 }; } },
     { id: 'imt', ikon: 'timbangan', warna: 'biru', judul: 'Berat badan', satuan: ' kg', judulY: 'IMT (kg/m²)', fmt: function (v) { return angka(v); }, nilai: function (t) { return t.imt; },
       batas: function (h) { var s = h.tetap.concat(h.diperbaiki).map(function (t) { return t.imt; }); return { min: Math.max(10, Math.floor(Math.min.apply(null, s) - 3)), max: Math.ceil(Math.max.apply(null, s) + 3) }; } }
   ];
@@ -419,6 +427,7 @@
       if (p.id === 'diabetes') lencana = lencanaSekarang(t0.diabetes.warna, t0.diabetes.kategori);
       if (p.id === 'jantung' && t0.jantung) lencana = lencanaSekarang(t0.jantung.warna, pct(t0.jantung.persen));
       if (p.id === 'hipertensi' && !t0.hipertensi.terdiagnosis) lencana = lencanaSekarang(t0.hipertensi.warna, t0.hipertensi.kategori);
+      if (p.id === 'mental') lencana = lencanaSekarang(t0.mental.warna, t0.mental.kategori);
       if (p.id === 'imt') lencana = lencanaSekarang(t0.warnaImt, t0.kategoriImt);
       if (p.id === 'hipertensi' && t0.hipertensi.terdiagnosis) {
         el.innerHTML = '<h3><span class="judul-ik"><span class="ikon-bulat w-ik-' + p.warna + '">' + ikon(p.ikon) + '</span>' + p.judul + '</span></h3><div class="info-khusus">Kamu sudah pernah dinyatakan darah tinggi. Yang terpenting sekarang: rutin cek tensi dan kontrol ke puskesmas, serta minum obat sesuai anjuran.</div>';
@@ -427,6 +436,7 @@
       }
       el.innerHTML = '<h3><span class="judul-ik"><span class="ikon-bulat w-ik-' + p.warna + '">' + ikon(p.ikon) + '</span>' + p.judul + '</span>' + lencana + '</h3><p class="kalimat"></p>' +
         '<div class="kanvas"><canvas role="img"></canvas></div><div class="banding"></div>' +
+        (p.id === 'mental' ? '<p class="bantu" style="margin:8px 0 0">Skrining PHQ-4 (0–12): normal 0–2, ringan 3–5, sedang 6–8, berat 9–12.</p>' : '') +
         (p.id === 'imt' ? '<p class="bantu" style="margin:8px 0 0">IMT normal 18,5–25 (Kemenkes). Di atas 27 termasuk obesitas.</p>' : '') +
         (p.id === 'jantung' ? '<p class="bantu jantung-catatan" style="margin:8px 0 0"></p>' : '');
       wadah.appendChild(el);
@@ -469,6 +479,10 @@
       $('.kalimat', el).innerHTML = 'Skor faktor risiko darah tinggi di ' + u + ': <strong>' + T.hipertensi.skor + ' dari 15 (' + T.hipertensi.kategori.toLowerCase() + ')</strong>. Dengan pengaturanmu: <strong>' + B.hipertensi.skor + ' (' + B.hipertensi.kategori.toLowerCase() + ')</strong>.';
       $('.banding', el).innerHTML = kotakBanding(u, { warna: T.hipertensi.warna, nilai: T.hipertensi.skor + '/15', kat: T.hipertensi.kategori }, { warna: B.hipertensi.warna, nilai: B.hipertensi.skor + '/15', kat: B.hipertensi.kategori }, B.hipertensi.skor - T.hipertensi.skor, ' poin');
     }
+
+    el = $('#kartu-mental');
+    $('.kalimat', el).innerHTML = 'Perkiraan skor kesehatan mental di ' + u + ': <strong>' + angka(T.mental.skor) + ' dari 12 (' + T.mental.kategori.toLowerCase() + ')</strong>. Dengan pengaturanmu: <strong>' + angka(B.mental.skor) + ' (' + B.mental.kategori.toLowerCase() + ')</strong>.';
+    $('.banding', el).innerHTML = kotakBanding(u, { warna: T.mental.warna, nilai: angka(T.mental.skor) + '/12', kat: T.mental.kategori }, { warna: B.mental.warna, nilai: angka(B.mental.skor) + '/12', kat: B.mental.kategori }, B.mental.skor - T.mental.skor, ' poin');
 
     el = $('#kartu-imt');
     $('.kalimat', el).innerHTML = 'Di ' + u + ', berat badanmu diperkirakan <strong>' + angka(T.bb) + ' kg</strong> (IMT ' + angka(T.imt) + '). Dengan pengaturanmu: <strong>' + angka(B.bb) + ' kg</strong> (IMT ' + angka(B.imt) + ').';
@@ -523,6 +537,7 @@
                 : { id: 'jantung', ikon: 'jantung', nama: 'Jantung', warna: 'abu', nilai: 'Mulai usia 30' },
       t.hipertensi.terdiagnosis ? { id: 'hipertensi', ikon: 'pengukur', nama: 'Tensi', warna: 'merah', nilai: 'Terdiagnosis' }
                 : { id: 'hipertensi', ikon: 'pengukur', nama: 'Tensi', warna: t.hipertensi.warna, nilai: t.hipertensi.kategori },
+      { id: 'mental', ikon: 'mental', nama: 'Mental', warna: t.mental.warna, nilai: t.mental.kategori },
       { id: 'imt', ikon: 'timbangan', nama: 'Berat', warna: t.warnaImt, nilai: t.kategoriImt }
     ];
     $('#rapor').innerHTML = kotak.map(function (k) {
@@ -651,6 +666,7 @@
       { s: a.diabetes.persen - b.diabetes.persen, t: 'risiko diabetes ' + a.diabetes.persen + '% → ' + b.diabetes.persen + '%' },
       { s: a.jantung && b.jantung ? a.jantung.persen - b.jantung.persen : 0, t: a.jantung && b.jantung ? 'risiko jantung ' + angka(a.jantung.persen) + '% → ' + angka(b.jantung.persen) + '%' : '' },
       { s: ((a.hipertensi.skor || 0) - (b.hipertensi.skor || 0)) * 2, t: 'skor darah tinggi ' + a.hipertensi.skor + ' → ' + b.hipertensi.skor },
+      { s: ((a.mental.skor || 0) - (b.mental.skor || 0)) * 2, t: 'skor mental ' + angka(a.mental.skor) + ' → ' + angka(b.mental.skor) },
       { s: (a.imt - b.imt) * 2, t: 'berat ' + angka(a.bb) + ' → ' + angka(b.bb) + ' kg' }
     ].filter(function (x) { return x.s > 0; }).sort(function (x, y) { return y.s - x.s; });
     return 'Di usia ' + a.usia + ': ' + kandidat.slice(0, 2).map(function (x) { return x.t; }).join(', ');
@@ -666,6 +682,8 @@
     var j = state.jawaban, s = h.tetap[0], out = [];
     var tinggi = s.diabetes.skor >= 12 || (s.jantung && s.jantung.persen >= 10) || (!s.hipertensi.terdiagnosis && s.hipertensi.skor >= 7);
     if (tinggi) out.push('<strong>Risikomu saat ini sudah perlu perhatian.</strong> Sebaiknya periksa tekanan darah dan gula darah di puskesmas atau Posbindu terdekat.');
+    if (s.mental.skor >= 6) out.push('<strong>Kesehatan mentalmu perlu perhatian.</strong> Ceritakan bebanmu ke orang terdekat, atau konsultasi ke puskesmas / layanan konseling (SEJIWA 119 ext. 8).');
+    else if (s.mental.skor >= 3) out.push('Skor kesehatan mentalmu tergolong ringan. Jaga tidur 7–8 jam dan luangkan waktu untuk aktivitas yang menenangkan pikiran.');
     if (j.c1 === 'belum' || j.c3 === 'belum') out.push('Kamu belum pernah cek tensi atau gula darah. Pemeriksaan ini bisa dilakukan gratis di Posbindu atau puskesmas.');
     if (j.c1 === 'ya' || j.c3 === 'ya') out.push('Karena sudah pernah dinyatakan darah tinggi atau gula darah tinggi, rutinlah kontrol ke fasilitas kesehatan.');
     if (!out.length) out.push('Pertahankan kebiasaan baikmu, dan tetap cek kesehatan rutin minimal setahun sekali.');
@@ -795,7 +813,7 @@
     clearTimeout(timerSimpan);
     var h = state.hasil, pilih = S.KONFIG.titikTahun;
     var ringkas = function (arr) {
-      return pilih.map(function (i) { var t = arr[i]; return { usia: t.usia, imt: t.imt, diabetes: t.diabetes.persen, jantung: t.jantung ? t.jantung.persen : null, hipertensi: t.hipertensi.skor }; });
+      return pilih.map(function (i) { var t = arr[i]; return { usia: t.usia, imt: t.imt, diabetes: t.diabetes.persen, jantung: t.jantung ? t.jantung.persen : null, hipertensi: t.hipertensi.skor, mental: t.mental.skor }; });
     };
     var rek = {
       kode: state.kode, waktu: new Date().toISOString(), mode: state.mode, lokasi: state.lokasi,
@@ -850,6 +868,7 @@
     var ij = idxJantung(h.tetap);
     if (ij !== -1) baris.push('- Jantung (usia ' + h.tetap[ij].usia + '): ' + angka(h.tetap[ij].jantung.persen) + '% → ' + angka(h.diperbaiki[ij].jantung.persen) + '%');
     if (!a.hipertensi.terdiagnosis) baris.push('- Skor darah tinggi: ' + a.hipertensi.skor + '/15 → ' + b.hipertensi.skor + '/15');
+    baris.push('- Kesehatan mental: ' + angka(a.mental.skor) + '/12 → ' + angka(b.mental.skor) + '/12');
     baris.push('- Berat badan: ' + angka(a.bb) + ' kg → ' + angka(b.bb) + ' kg');
     if (h.dampakTeratas.length) {
       baris.push('', 'Perubahan paling berdampak:');
@@ -871,7 +890,7 @@
   });
 
   function gambarHasil(h, ki) {
-    var c = document.createElement('canvas'), W = 1080, H = 1350;
+    var c = document.createElement('canvas'), W = 1080, H = 1460;
     c.width = W; c.height = H;
     var x = c.getContext('2d'), a = h.tetap[h.tetap.length - 1], b = h.diperbaiki[h.diperbaiki.length - 1];
     var f = '"Plus Jakarta Sans", system-ui, sans-serif';
@@ -893,19 +912,20 @@
       ['Diabetes', a.diabetes.persen + '%', b.diabetes.persen + '%'],
       ij === -1 ? ['Penyakit jantung', '–', '–'] : ['Penyakit jantung', angka(h.tetap[ij].jantung.persen) + '%', angka(h.diperbaiki[ij].jantung.persen) + '%'],
       ['Darah tinggi', a.hipertensi.terdiagnosis ? 'Terdiagnosis' : a.hipertensi.skor + '/15', b.hipertensi.terdiagnosis ? 'Kontrol rutin' : b.hipertensi.skor + '/15'],
+      ['Kesehatan mental', angka(a.mental.skor) + '/12', angka(b.mental.skor) + '/12'],
       ['Berat badan', angka(a.bb) + ' kg', angka(b.bb) + ' kg']
     ];
     baris.forEach(function (r, i) {
-      var y = 490 + i * 116;
+      var y = 490 + i * 114;
       x.fillStyle = '#fff'; x.beginPath();
-      if (x.roundRect) x.roundRect(60, y, W - 120, 98, 22); else x.rect(60, y, W - 120, 98);
+      if (x.roundRect) x.roundRect(60, y, W - 120, 96, 22); else x.rect(60, y, W - 120, 96);
       x.fill();
-      x.fillStyle = '#0f172a'; x.font = '700 36px ' + f; x.fillText(r[0], 96, y + 62);
-      x.fillStyle = APP.warnaTetap; x.font = '800 40px ' + f; x.fillText(r[1], 560, y + 64);
-      x.fillStyle = APP.warnaBaik; x.fillText(r[2], 840, y + 64);
+      x.fillStyle = '#0f172a'; x.font = '700 36px ' + f; x.fillText(r[0], 96, y + 61);
+      x.fillStyle = APP.warnaTetap; x.font = '800 40px ' + f; x.fillText(r[1], 560, y + 63);
+      x.fillStyle = APP.warnaBaik; x.fillText(r[2], 840, y + 63);
     });
 
-    var y0 = 1000;
+    var y0 = 1110;
     if (h.dampakTeratas.length) {
       x.fillStyle = '#6d28d9'; x.font = '800 34px ' + f; x.fillText('Perubahan paling berdampak:', 70, y0);
       x.fillStyle = '#0f172a'; x.font = '600 32px ' + f;

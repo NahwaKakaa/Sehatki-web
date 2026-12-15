@@ -41,6 +41,10 @@ function bersihkan(array $r): ?array
         'c3' => pilih($j['c3'] ?? null, ['ya', 'tidak', 'belum']),
         'c4' => pilih($j['c4'] ?? null, ['tidak', 'jauh', 'dekat']),
         'c5' => pilih($j['c5'] ?? null, ['ya', 'tidak', 'tidaktahu']),
+        'm1' => ($j['m1'] ?? null) === null ? null : (int)angka($j['m1'], 0, 3),
+        'm2' => ($j['m2'] ?? null) === null ? null : (int)angka($j['m2'], 0, 3),
+        'm3' => ($j['m3'] ?? null) === null ? null : (int)angka($j['m3'], 0, 3),
+        'm4' => ($j['m4'] ?? null) === null ? null : (int)angka($j['m4'], 0, 3),
         'd1' => pilih($j['d1'] ?? null, ['tidak', 'berhenti', 'ya']),
         'd2' => angka($j['d2'] ?? null, 0, 40),
         'd3' => pilih($j['d3'] ?? null, ['<5', '5-6', '7-8', '>8']),
@@ -51,7 +55,7 @@ function bersihkan(array $r): ?array
         'd8' => angka($j['d8'] ?? null, 0, 3),
         'd9' => pilih($j['d9'] ?? null, ['0-1', '2-4', '5+']),
     ];
-    foreach ($v as $k => $x) if ($x === null && $k !== 'lp') return null;
+    foreach ($v as $k => $x) if ($x === null && !in_array($k, ['lp', 'm1', 'm2', 'm3', 'm4'], true)) return null;
 
     $target = array_filter((array)($r['targetAktif'] ?? []), fn($x) => is_string($x) && preg_match('/^[a-z]{3,10}$/', $x));
     $v['target_aktif'] = implode(',', array_slice($target, 0, 10));
@@ -73,11 +77,13 @@ function bersihkan(array $r): ?array
     $v += [
         'imt_kini' => $num($a['imt'] ?? null), 'diab_kini' => $num($a['diabetes'] ?? null),
         'jantung_kini' => $num($a['jantung'] ?? null), 'ht_kini' => isset($a['hipertensi']) ? (int)$a['hipertensi'] : null,
+        'mental_kini' => $num($a['mental'] ?? null),
         'usia_akhir' => (int)($zt['usia'] ?? 0),
         'diab_tetap' => $num($zt['diabetes'] ?? null), 'diab_baik' => $num($zb['diabetes'] ?? null),
         'jantung_tetap' => $num($jt), 'jantung_baik' => $num($jb),
         'ht_tetap' => isset($zt['hipertensi']) ? (int)$zt['hipertensi'] : null,
         'ht_baik' => isset($zb['hipertensi']) ? (int)$zb['hipertensi'] : null,
+        'mental_tetap' => $num($zt['mental'] ?? null), 'mental_baik' => $num($zb['mental'] ?? null),
         'imt_tetap' => $num($zt['imt'] ?? null), 'imt_baik' => $num($zb['imt'] ?? null),
     ];
     foreach (['imt_kini', 'diab_kini', 'diab_tetap', 'diab_baik', 'imt_tetap', 'imt_baik'] as $k) if ($v[$k] === null) return null;

@@ -32,7 +32,7 @@ $n = count($baris);
 $persen = fn(int $a, int $b) => $b ? round($a / $b * 100) : 0;
 $rata = fn(array $xs) => count($xs) ? array_sum($xs) / count($xs) : null;
 
-$tingkat = ['Diabetes' => [], 'Penyakit jantung' => [], 'Darah tinggi' => [], 'Berat badan' => []];
+$tingkat = ['Diabetes' => [], 'Penyakit jantung' => [], 'Darah tinggi' => [], 'Kesehatan mental' => [], 'Berat badan' => []];
 $urutTingkat = ['Rendah', 'Sedang', 'Tinggi', 'Terdiagnosis'];
 foreach ($tingkat as $k => $_) $tingkat[$k] = array_fill_keys($urutTingkat, 0);
 $nJantung = 0;
@@ -54,7 +54,7 @@ foreach ($kebiasaan as $nama => $_) { $hitKeb[$nama] = ['semua' => 0] + array_fi
 
 $usia = []; $laki = 0; $petugas = 0;
 $ingin = array_fill_keys(array_keys(NAMA_UBAH), ['coba' => 0, 'tg' => 0]);
-$proy = ['diab_tetap' => [], 'diab_baik' => [], 'jantung_tetap' => [], 'jantung_baik' => [], 'ht_tetap' => [], 'ht_baik' => [], 'imt_tetap' => [], 'imt_baik' => []];
+$proy = ['diab_tetap' => [], 'diab_baik' => [], 'jantung_tetap' => [], 'jantung_baik' => [], 'ht_tetap' => [], 'ht_baik' => [], 'mental_tetap' => [], 'mental_baik' => [], 'imt_tetap' => [], 'imt_baik' => []];
 
 foreach ($baris as $r) {
     $usia[] = (int)$r['usia'];
@@ -63,6 +63,7 @@ foreach ($baris as $r) {
     $tingkat['Diabetes'][tingkat_diabetes((float)$r['diab_kini'])]++;
     if ($r['jantung_kini'] !== null) { $tingkat['Penyakit jantung'][tingkat_jantung((float)$r['jantung_kini'])]++; $nJantung++; }
     $tingkat['Darah tinggi'][tingkat_ht($r['ht_kini'] === null ? null : (int)$r['ht_kini'], $r['c1'])]++;
+    if ($r['mental_kini'] !== null) $tingkat['Kesehatan mental'][tingkat_mental((float)$r['mental_kini'])]++;
     $tingkat['Berat badan'][tingkat_imt((float)$r['imt_kini'])]++;
     $kel = null;
     foreach ($kelompok as $kn => $fn) if ($fn($r)) { $kel = $kn; $nKel[$kn]++; }
@@ -136,7 +137,7 @@ $qs = http_build_query(array_filter($f));
   <section class="kartu">
     <h2>Tingkat risiko saat ini</h2>
     <p class="ket">Persentase responden per tingkat. Risiko jantung hanya dihitung untuk usia 30+ (n=<?= $nJantung ?>).</p>
-    <div class="kanvas" style="height:230px"><canvas id="g-tingkat" role="img" aria-label="Sebaran tingkat risiko per penyakit"></canvas></div>
+    <div class="kanvas" style="height:270px"><canvas id="g-tingkat" role="img" aria-label="Sebaran tingkat risiko per penyakit"></canvas></div>
   </section>
 
   <section class="kartu">
@@ -161,7 +162,7 @@ $qs = http_build_query(array_filter($f));
       <tbody>
         <?php foreach ([
             ['Risiko diabetes (%)', 'diab', 1], ['Risiko penyakit jantung (%)', 'jantung', 1],
-            ['Skor darah tinggi (0–15)', 'ht', 1], ['IMT (kg/m²)', 'imt', 1]] as [$label, $k, $d]):
+            ['Skor darah tinggi (0–15)', 'ht', 1], ['Skor kesehatan mental (0–12)', 'mental', 1], ['IMT (kg/m²)', 'imt', 1]] as [$label, $k, $d]):
             $t = $rata($proy[$k . '_tetap']); $b = $rata($proy[$k . '_baik']); ?>
           <tr><td><?= $label ?></td><td class="kanan"><?= $fmt($t, $d) ?></td><td class="kanan"><?= $fmt($b, $d) ?></td>
               <td class="kanan turun"><?= $t === null ? '–' : '−' . $fmt($t - $b, $d) ?></td></tr>
@@ -174,7 +175,7 @@ $qs = http_build_query(array_filter($f));
     <h2>20 responden terbaru</h2>
     <div class="gulir">
     <table class="tabel">
-      <thead><tr><th>Kode</th><th>Waktu</th><th>Lokasi</th><th class="kanan">Usia</th><th>JK</th><th class="kanan">IMT</th><th>Diabetes</th><th>Jantung</th><th>Darah tinggi</th></tr></thead>
+      <thead><tr><th>Kode</th><th>Waktu</th><th>Lokasi</th><th class="kanan">Usia</th><th>JK</th><th class="kanan">IMT</th><th>Diabetes</th><th>Jantung</th><th>Darah tinggi</th><th>Mental</th></tr></thead>
       <tbody>
       <?php foreach (array_slice($baris, 0, 20) as $r): ?>
         <tr>
@@ -183,6 +184,7 @@ $qs = http_build_query(array_filter($f));
           <td><?= tingkat_diabetes((float)$r['diab_kini']) ?></td>
           <td><?= $r['jantung_kini'] === null ? '–' : tingkat_jantung((float)$r['jantung_kini']) ?></td>
           <td><?= tingkat_ht($r['ht_kini'] === null ? null : (int)$r['ht_kini'], $r['c1']) ?></td>
+          <td><?= $r['mental_kini'] === null ? '–' : tingkat_mental((float)$r['mental_kini']) ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

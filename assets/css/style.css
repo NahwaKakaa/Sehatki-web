@@ -437,6 +437,7 @@ input[type="range"] { width: 100%; accent-color: var(--aksen); height: 32px; }
 .rapor-kepala h3 .ik { color: var(--aksen); }
 .rapor-kepala span { font-size: .82rem; color: var(--teks-2); font-weight: 600; }
 .rapor-isi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rapor-kotak:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .rapor-kotak {
   display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left;
   font: inherit; border: 0; border-radius: 16px; padding: 12px; cursor: pointer; transition: transform .1s;
@@ -457,6 +458,7 @@ input[type="range"] { width: 100%; accent-color: var(--aksen); height: 32px; }
 .aksen-merah { --aksen-k: #dc2626; }
 .aksen-oranye { --aksen-k: #ea580c; }
 .aksen-biru { --aksen-k: #2563eb; }
+.aksen-hijau { --aksen-k: #15803d; }
 .judul-ik { display: flex; align-items: center; gap: 10px; }
 .judul-ik .ikon-bulat { width: 34px; height: 34px; }
 .banding div { display: flex; flex-direction: column; gap: 1px; }
