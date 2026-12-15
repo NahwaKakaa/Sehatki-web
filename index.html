@@ -97,8 +97,8 @@
 
       <div data-ikon="kalender:biru" class="kartu">
         <label class="label" for="usia">Usia</label>
-        <div class="input-satuan"><input id="usia" type="number" inputmode="numeric" min="18" max="69" placeholder="mis. 25"><span>tahun</span></div>
-        <p class="galat" data-galat="usia">Usia 18–69 tahun.</p>
+        <div class="input-satuan"><input id="usia" type="number" inputmode="numeric" min="1" max="120" placeholder="mis. 25"><span>tahun</span></div>
+        <p class="galat" data-galat="usia">Masukkan usia yang valid.</p>
       </div>
 
       <div data-ikon="user:biru" class="kartu">
@@ -112,19 +112,19 @@
       <div data-ikon="timbangan:biru" class="kartu dua-kolom">
         <div>
           <label class="label" for="bb">Berat badan</label>
-          <div class="input-satuan"><input id="bb" type="number" inputmode="decimal" min="30" max="200" placeholder="mis. 60"><span>kg</span></div>
+          <div class="input-satuan"><input id="bb" type="number" inputmode="decimal" min="1" max="300" step="any" placeholder="mis. 60"><span>kg</span></div>
         </div>
         <div>
           <label class="label" for="tb">Tinggi badan</label>
-          <div class="input-satuan"><input id="tb" type="number" inputmode="decimal" min="120" max="210" placeholder="mis. 160"><span>cm</span></div>
+          <div class="input-satuan"><input id="tb" type="number" inputmode="decimal" min="1" max="250" step="any" placeholder="mis. 160"><span>cm</span></div>
         </div>
-        <p class="galat penuh" data-galat="bbtb">Berat 30–200 kg dan tinggi 120–210 cm.</p>
+        <p class="galat penuh" data-galat="bbtb">Masukkan berat dan tinggi badan yang valid.</p>
         <p class="bantu penuh">Perkiraan juga boleh.</p>
       </div>
 
       <div data-ikon="pita:biru" class="kartu">
         <label class="label" for="lp">Lingkar pinggang <span class="opsional">(boleh dilewati)</span></label>
-        <div class="input-satuan"><input id="lp" type="number" inputmode="decimal" min="50" max="160" placeholder="mis. 80"><span>cm</span></div>
+        <div class="input-satuan"><input id="lp" type="number" inputmode="decimal" min="1" max="250" step="any" placeholder="mis. 80"><span>cm</span></div>
         <label class="centang"><input type="checkbox" id="lp-tidak-tahu"> Tidak tahu</label>
       </div>
 

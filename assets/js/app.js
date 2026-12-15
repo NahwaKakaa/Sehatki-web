@@ -198,9 +198,9 @@
   var validasi = {
     profil: function () {
       var ok = true, usia = +$('#usia').value, bb = +$('#bb').value, tb = +$('#tb').value;
-      var usiaOk = Number.isInteger(usia) && usia >= 18 && usia <= 69;
+      var usiaOk = Number.isInteger(usia) && usia > 0 && usia <= 120;
       galat('usia', !usiaOk); ok = ok && usiaOk;
-      var bbtbOk = bb >= 30 && bb <= 200 && tb >= 120 && tb <= 210;
+      var bbtbOk = bb > 0 && bb <= 300 && tb > 0 && tb <= 250;
       galat('bbtb', !bbtbOk); ok = ok && bbtbOk;
       ok = wajibPilih('jk') && ok;
       return ok;
